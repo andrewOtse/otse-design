@@ -4,8 +4,8 @@ Vanilla JS/CSS для Webflow-сайту otse.design. Деплой автома�
 
 ## Файли
 
-- `custom.js` — підключається в Webflow через `<script src="https://otse-design.app/custom.js" defer></script>`
-- `custom.css` — підключається через `<link rel="stylesheet" href="https://otse-design.app/custom.css">`
+- `custom.js` — підключається в Webflow через `<script src="https://otse-design.netlify.app/custom.js" defer></script>`
+- `custom.css` — підключається через `<link rel="stylesheet" href="https://otse-design.netlify.app/custom.css">`
 
 ## Розробка
 
@@ -17,7 +17,7 @@ Vanilla JS/CSS для Webflow-сайту otse.design. Деплой автома�
 netlify dev
 ```
 
-Видасть публічний HTTPS-лінк (`https://xxxx.netlify.live` або схожий). Тимчасово підстав його у Webflow Custom Code замість продакшн-лінка — зміни в локальних файлах відображаються на опублікованому Webflow-сайті одразу після збереження. Коли тестування завершено — поверни продакшн-лінк (`otse-design.app` / `*.netlify.app`) у Webflow.
+Видасть публічний HTTPS-лінк (`https://xxxx.netlify.live` або схожий). Тимчасово підстав його у Webflow Custom Code замість продакшн-лінка — зміни в локальних файлах відображаються на опублікованому Webflow-сайті одразу після збереження. Коли тестування завершено — поверни продакшн-лінк (`otse-design.netlify.app`) у Webflow.
 
 ## Деплой
 
