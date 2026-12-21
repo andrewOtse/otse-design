@@ -39,7 +39,7 @@ Push у `main` → Netlify автоматично деплоїть у production
 - Розмітка для Webflow: секція `<section class="voice" data-voice>` з `voice-test/index.html`. Скрипт знаходить елементи за атрибутами `data-voice-*`; без будь-якого обов'язкового він не запускається і пише в консоль, чого бракує. Порядок елементів, класи й обгортки можна міняти.
 - Тестова сторінка: `/voice-test/`. Унизу є «Test report» зі станами і помилками, його зручно копіювати з телефона.
 
-Зовнішній вигляд, зокрема плеєра, задають CSS-змінні на початку `voice-recorder.css`: кольори (`--voice-ink`, `--voice-paper`), розмір фігури під час запису і прослуховування (`--voice-bubble-size`, `--voice-bubble-size-review`), висота, крок і кольори хвилі (`--voice-wave-*`), сірі кнопки (`--voice-button-*`), тоуст (`--voice-toast-*`). Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
+Зовнішній вигляд, зокрема плеєра, задають CSS-змінні на початку `voice-recorder.css`: кольори (`--voice-ink`, `--voice-paper`), розмір фігури, однаковий в усіх станах (`--voice-bubble-size`), висота, крок і кольори хвилі (`--voice-wave-*`), сірі кнопки (`--voice-button-*`), тоуст (`--voice-toast-*`). Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
 
 Налаштування на секції: `data-voice-max-seconds` (ліміт, типово 180; функція приймає до 185 с), `data-voice-bars` (кількість смужок хвилі), `data-voice-endpoint` (інша адреса функції).
 

@@ -507,7 +507,7 @@
       url: URL.createObjectURL(blob),
       seconds: currentTake.seconds,
       frames: currentTake.frames,
-    }, currentTake.notice || 'Listen to your message, then send it.', currentTake.noticeKind);
+    }, currentTake.notice || 'Listen to your message, then send it below.', currentTake.noticeKind);
     emit('recorded', { type: blob.type, size: blob.size, seconds: currentTake.seconds });
   }
 

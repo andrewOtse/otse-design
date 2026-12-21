@@ -7,7 +7,6 @@
   --voice-muted: var(--grey, #908f8f);
   --voice-error: #c4001a;
   --voice-bubble-size: 38.55rem;
-  --voice-bubble-size-review: 19rem;
   --voice-panel-width: 38.55rem;
   --voice-wave-height: 4.5rem;
   --voice-wave-gap: 0.1875rem;
@@ -69,7 +68,6 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: none; /* a held finger must not scroll the page */
-  transition: width 0.6s var(--voice-ease);
 }
 
 .voice__bubble:disabled {
@@ -113,7 +111,6 @@
 
 .voice[data-voice-state="review"] .voice__bubble,
 .voice[data-voice-state="sending"] .voice__bubble {
-  width: min(var(--voice-bubble-size-review), 100%);
   touch-action: manipulation;
 }
 
@@ -371,7 +368,6 @@
 @media screen and (max-width: 991px) {
   .voice {
     --voice-bubble-size: 46rem;
-    --voice-bubble-size-review: 24rem;
     --voice-panel-width: 46rem;
 
     font-size: 1.75rem;
@@ -396,7 +392,6 @@
 @media screen and (max-width: 767px) {
   .voice {
     --voice-bubble-size: 22.5rem;
-    --voice-bubble-size-review: 13rem;
     --voice-panel-width: 30rem;
     --voice-wave-height: 3.5rem;
     --voice-wave-gap: 0.125rem;
@@ -436,7 +431,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .voice__bubble,
   .voice__send {
     transition: none;
   }
