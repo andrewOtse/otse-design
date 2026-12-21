@@ -67,6 +67,9 @@ Push у `main` → Netlify автоматично деплоїть у production
 2. **API Keys** → створи ключ з доступом Sending access (`re_...`).
 3. Для листів з власної адреси: **Domains** → Add Domain → `otse.design`, додай DNS-записи (SPF, DKIM) у DNS домену і дочекайся статусу Verified. Тоді `VOICE_EMAIL_FROM` може бути, наприклад, `Otse Design <voice@otse.design>`.
 4. У Netlify: Project configuration → Environment variables, додай три змінні (див. нижче) і зроби новий деплой, бо змінні читаються при запуску функції нового деплою.
+   - Для `RESEND_API_KEY` вибери **Different value for each deploy context** і заповни лише Production. Репозиторій публічний, тож ключ не має потрапляти у превʼю, зібрані з чужих PR. Без ключа превʼю працює як тест: запис зберігається, лист не надсилається.
+   - Щоб перевірити лист до мержу, тимчасово додай для Deploy Previews окремий ключ із Sending access, а потім видали його.
+5. Перевір, що Project configuration → Build & deploy → Deploy Previews не збирає PR від сторонніх без підтвердження.
 
 Пісочниця: поки домен не підтверджено, можна використати відправника `onboarding@resend.dev`, але Resend дозволяє надсилати з нього лише на email власника акаунта Resend. Будь-який інший отримувач повертає помилку, і функція відповість `502 email_failed`. Для реальних листів треба підтверджений домен.
 

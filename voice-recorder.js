@@ -675,8 +675,15 @@
   bubble.addEventListener('contextmenu', (event) => event.preventDefault());
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopRecording('Recording stopped because the page was hidden. Check it before sending.');
+    if (!document.hidden) return;
+    if (state === 'ready') {
+      releaseMic();
+      setState('idle');
+    }
+    stopRecording('Recording stopped because the page was hidden. Check it before sending.');
   });
+
+  if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', equalizer.wake);
 
   seek.addEventListener('input', () => {
     if (!recording) return;
