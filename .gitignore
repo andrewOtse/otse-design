@@ -4,3 +4,9 @@ node_modules
 
 # Local Netlify folder
 .netlify
+
+# Claude Code: local working files, not published
+CLAUDE.md
+docs/
+.claude/
+.playwright-mcp/

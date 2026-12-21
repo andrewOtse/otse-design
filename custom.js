@@ -17,9 +17,9 @@
 
     tl = gsap.timeline({ paused: true }).to(labels, {
       scale: 1,
-      duration: 0.4,
+      duration: 0.3,
       delay: 0.3,
-      stagger: 0.08,
+      stagger: 0.05,
       ease: 'power1.out',
     });
 

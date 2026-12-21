@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Voice recorder test</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 20px; background: #fff; color: #000; }
+  h1 { font-size: 18px; margin: 0 0 16px; }
+  #blob {
+    width: 220px; height: 220px; margin: 24px auto; border-radius: 50%;
+    background: #000; color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; text-align: center; padding: 20px;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none; transition: transform .15s; cursor: pointer;
+  }
+  #blob.rec { background: #d00; transform: scale(1.08); }
+  #timer { text-align: center; font-variant-numeric: tabular-nums; min-height: 20px; }
+  audio { width: 100%; margin: 12px 0; }
+  #log { font: 12px/1.45 ui-monospace, Menlo, monospace; background: #f3f3f3; padding: 12px; white-space: pre-wrap; word-break: break-word; border-radius: 8px; }
+  button.small { padding: 10px 14px; font-size: 14px; border: 1px solid #000; background: #fff; border-radius: 8px; margin: 4px 4px 4px 0; }
+  .ok { color: #070; } .bad { color: #c00; }
+</style>
+</head>
+<body>
+<h1>Hold and tell — test</h1>
+
+<div id="blob">TAP TO ALLOW MIC</div>
+<div id="timer"></div>
+<audio id="player" controls hidden></audio>
+
+<div>
+  <button class="small" id="copy">Copy report</button>
+  <button class="small" id="clear">Clear log</button>
+</div>
+
+<div id="log"></div>
+
+<script>
+(function () {
+  const blobEl = document.getElementById('blob');
+  const timerEl = document.getElementById('timer');
+  const player = document.getElementById('player');
+  const logEl = document.getElementById('log');
+
+  let stream = null, recorder = null, chunks = [], startedAt = 0, tick = null, mimeType = '';
+
+  function log(msg, cls) {
+    const line = document.createElement('div');
+    if (cls) line.className = cls;
+    line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+    logEl.appendChild(line);
+  }
+
+  // ---------- Environment report ----------
+  const ua = navigator.userAgent;
+  const inApp =
+    /Instagram/i.test(ua) ? 'Instagram' :
+    /FBAN|FBAV/i.test(ua) ? 'Facebook' :
+    /Telegram/i.test(ua) ? 'Telegram' : 'not detected (may still be in-app)';
+
+  log('UA: ' + ua);
+  log('In-app browser: ' + inApp);
+  log('Secure context (HTTPS): ' + window.isSecureContext, window.isSecureContext ? 'ok' : 'bad');
+  log('navigator.mediaDevices: ' + !!navigator.mediaDevices, navigator.mediaDevices ? 'ok' : 'bad');
+  log('getUserMedia: ' + !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+      (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'ok' : 'bad');
+  log('MediaRecorder: ' + !!window.MediaRecorder, window.MediaRecorder ? 'ok' : 'bad');
+
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/ogg;codecs=opus'];
+  if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+    candidates.forEach(t => log('  ' + t + ': ' + MediaRecorder.isTypeSupported(t)));
+    mimeType = candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  }
+  log('Chosen mimeType: ' + (mimeType || '(browser default)'));
+
+  // ---------- Mic permission (first tap) ----------
+  async function ensureMic() {
+    if (stream) return true;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      log('Mic access granted', 'ok');
+      blobEl.textContent = 'HOLD AND TELL';
+      return true;
+    } catch (e) {
+      log('Mic error: ' + e.name + ' — ' + e.message, 'bad');
+      blobEl.textContent = 'MIC BLOCKED';
+      return false;
+    }
+  }
+
+  // ---------- Recording ----------
+  function startRec() {
+    chunks = [];
+    try {
+      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    } catch (e) {
+      log('MediaRecorder init error: ' + e.name + ' — ' + e.message, 'bad');
+      return;
+    }
+    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = onStop;
+    recorder.onerror = e => log('Recorder error: ' + (e.error && e.error.name), 'bad');
+    recorder.start(250);
+    startedAt = Date.now();
+    blobEl.classList.add('rec');
+    blobEl.textContent = 'RECORDING…';
+    tick = setInterval(() => { timerEl.textContent = ((Date.now() - startedAt) / 1000).toFixed(1) + ' s'; }, 100);
+    log('Recording started (' + recorder.mimeType + ')');
+  }
+
+  function stopRec() {
+    if (!recorder || recorder.state !== 'recording') return;
+    recorder.stop();
+    clearInterval(tick);
+    blobEl.classList.remove('rec');
+    blobEl.textContent = 'HOLD AND TELL';
+  }
+
+  function onStop() {
+    const dur = (Date.now() - startedAt) / 1000;
+    const type = recorder.mimeType || mimeType || 'audio/webm';
+    const file = new Blob(chunks, { type });
+    if (dur < 1) {
+      log('Too short (' + dur.toFixed(1) + ' s), ignored', 'bad');
+      timerEl.textContent = 'Hold a bit longer';
+      return;
+    }
+    log('Recorded ' + dur.toFixed(1) + ' s, ' + (file.size / 1024).toFixed(1) + ' KB, type ' + type,
+        file.size > 0 ? 'ok' : 'bad');
+    player.src = URL.createObjectURL(file);
+    player.hidden = false;
+  }
+
+  // ---------- Pointer handling ----------
+  let holding = false;
+  blobEl.addEventListener('pointerdown', async e => {
+    e.preventDefault();
+    if (!stream) { await ensureMic(); return; } // first tap only asks permission
+    holding = true;
+    blobEl.setPointerCapture(e.pointerId);
+    startRec();
+  });
+  ['pointerup', 'pointercancel'].forEach(evt =>
+    blobEl.addEventListener(evt, e => {
+      if (!holding) return;
+      holding = false;
+      if (evt === 'pointercancel') log('pointercancel fired (gesture interrupted)', 'bad');
+      stopRec();
+    })
+  );
+  blobEl.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- Utils ----------
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(logEl.innerText); log('Report copied', 'ok'); }
+    catch (e) { log('Clipboard blocked — select the log manually', 'bad'); }
+  };
+  document.getElementById('clear').onclick = () => { logEl.innerHTML = ''; };
+})();
+</script>
+</body>
+</html>
