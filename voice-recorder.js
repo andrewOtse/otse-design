@@ -16,6 +16,7 @@
   const toastText = part('toast-text');
   const toastClose = part('toast-close');
   const review = part('review');
+  const player = part('player'); // optional: needed only when the player is outside the form
   const wave = part('wave');
   const seek = part('seek');
   const currentTimeText = part('current');
@@ -79,6 +80,7 @@
 
     const reviewing = next === 'review' || next === 'sending';
     review.hidden = !reviewing;
+    if (player) player.hidden = !reviewing;
     time.hidden = next !== 'recording';
     againButton.hidden = next !== 'sent';
     deleteButton.hidden = !reviewing;
@@ -785,6 +787,7 @@
     bubble.focus({ preventScroll: true });
   });
 
+  toast.hidden = true;
   showContactError('');
   if (canRecord) {
     setState('idle');

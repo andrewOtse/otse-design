@@ -12,6 +12,13 @@
   display: none !important;
 }
 
+/* Until the script sets a state, hide what belongs to later steps, so nothing flashes on page load.
+   Webflow drops an empty hidden attribute when it publishes, so the attribute alone is not enough. */
+.voice:not([data-voice-state]) :is([data-voice-time], [data-voice-player], [data-voice-delete], [data-voice-again],
+  [data-voice-review], [data-voice-contact-error], [data-voice-toast]) {
+  display: none !important;
+}
+
 /* ---------- Bubble ---------- */
 .voice__bubble {
   user-select: none;
@@ -58,6 +65,7 @@
 }
 
 /* ---------- Form ---------- */
+.voice__player,
 .voice__review {
   animation: voice-enter 0.5s var(--voice-ease);
 }
@@ -123,6 +131,7 @@
     transition: none;
   }
 
+  .voice__player,
   .voice__review {
     animation: none;
   }
