@@ -4,6 +4,6 @@
   "version": "1.0.0",
   "description": "Custom JS/CSS for Webflow, deployed via Netlify",
   "scripts": {
-    "dev": "netlify dev --live"
+    "dev": "sh scripts/dev-tunnel.sh"
   }
 }

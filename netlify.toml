@@ -1,6 +1,12 @@
 [build]
   publish = "."
 
+# Local `netlify dev` only. Filled by scripts/dev-tunnel.sh with tracked files;
+# serving "." would expose CLAUDE.md, docs/ and .git/ through the tunnel.
+[dev]
+  framework = "#static"
+  publish = ".netlify/tunnel"
+
 [[headers]]
   for = "/custom.js"
   [headers.values]
