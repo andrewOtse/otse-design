@@ -1,5 +1,7 @@
 /* Otse.design — custom CSS для Webflow */
-/* Підключається як: <link rel="stylesheet" href="https://otse-design.app/custom.css"> */
+/* Підключається як: <link rel="stylesheet" href="https://otse-design.netlify.app/custom.css"> */
+
+@import url("voice-recorder.css"); /* must stay above every rule */
 
 
 @media screen and (min-width: 992px){

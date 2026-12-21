@@ -144,3 +144,15 @@
 
   openFirstByDefault();
 })();
+
+// Voice message block. The module and its API live on the same host as this file.
+(function () {
+  if (!document.querySelector('[data-voice]')) return;
+
+  // An inline copy of this file has no script URL, so it falls back to the production host.
+  const scriptUrl = (document.currentScript && document.currentScript.src) || 'https://otse-design.netlify.app/custom.js';
+
+  import(new URL('voice-recorder.js', scriptUrl).href).catch(function (error) {
+    console.warn('[voice-recorder] Could not load the module:', error);
+  });
+})();

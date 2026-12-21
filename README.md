@@ -35,11 +35,16 @@ Push у `main` → Netlify автоматично деплоїть у production
 
 ### Блок на сторінці
 
-- `voice-recorder.js` і `voice-recorder.css` підключаються лише на сторінці з блоком: `<link rel="stylesheet" href="https://otse-design.netlify.app/voice-recorder.css">` і `<script src="https://otse-design.netlify.app/voice-recorder.js" defer></script>`.
-- Розмітка для Webflow: секція `<section class="voice" data-voice>` з `voice-test/index.html`. Скрипт знаходить елементи за атрибутами `data-voice-*`; без будь-якого обов'язкового він не запускається і пише в консоль, чого бракує. Порядок елементів, класи й обгортки можна міняти.
+- Окремо підключати нічого не треба. `custom.js` завантажує `voice-recorder.js` як модуль, лише коли на сторінці є `[data-voice]`; `custom.css` підключає `voice-recorder.css` через `@import`.
+- Блок зверстаний у Webflow: Home, секція «Voice message» перед футером. Кнопки, поля й форма там є звичайними HTML-елементами (Custom Element). Не замінюй їх на рідну Webflow Form: вона відправить дані у Webflow.
+- Скрипт знаходить елементи за атрибутами `data-voice-*`; без будь-якого обов'язкового він не запускається і пише в консоль, чого бракує. Порядок елементів, класи й обгортки можна міняти.
+- Плеєр, кнопки й тоуст у Designer приховані атрибутом `hidden`. Щоб побачити й стилізувати їх, тимчасово прибери цей атрибут, а потім поверни.
+- Фігура в Designer статична (HTML Embed у `voice__bubble-shape`), скрипт замінює її живою.
 - Тестова сторінка: `/voice-test/`. Унизу є «Test report» зі станами і помилками, його зручно копіювати з телефона.
 
-Зовнішній вигляд, зокрема плеєра, задають CSS-змінні на початку `voice-recorder.css`: кольори (`--voice-ink`, `--voice-paper`), розмір фігури, однаковий в усіх станах (`--voice-bubble-size`), висота, крок і кольори хвилі (`--voice-wave-*`), сірі кнопки (`--voice-button-*`), тоуст (`--voice-toast-*`). Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
+Зовнішній вигляд (розміри, кольори, відступи, шрифти, hover і focus) задають рідні стилі класів `voice__*` у Webflow. Колір фігури це колір тексту `voice__bubble-shape`, колір хвилі це колір тексту `voice__wave`. У `voice-recorder.css` лежить лише те, чого Webflow не вміє: смужки хвилі, стани, анімація, мінімальні розміри в px, поведінка дотику. Там же змінюються колір програної частини хвилі (`--voice-wave-played-color`), лінії поля з помилкою (`--voice-error`), ширина і розмір тексту тоуста (`.voice__toast`). `voice-test/webflow.css` це копія стилів Webflow для тестової сторінки, на сайт вона не потрапляє.
+
+Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
 
 Налаштування на секції: `data-voice-max-seconds` (ліміт, типово 180; функція приймає до 185 с), `data-voice-bars` (кількість смужок хвилі), `data-voice-endpoint` (інша адреса функції).
 

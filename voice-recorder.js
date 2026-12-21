@@ -1,4 +1,4 @@
-// Otse.design: voice message block for Webflow.
+// Otse.design: voice message block for Webflow. ES module, loaded by custom.js.
 // Markup contract and settings are described in README.md ("Голосові повідомлення").
 
 (function () {
@@ -36,8 +36,7 @@
     return;
   }
 
-  const scriptUrl = document.currentScript ? document.currentScript.src : location.href;
-  const endpoint = root.dataset.voiceEndpoint || new URL('/api/voice-message', scriptUrl).href;
+  const endpoint = root.dataset.voiceEndpoint || new URL('/api/voice-message', import.meta.url).href;
   const maxSeconds = Number(root.dataset.voiceMaxSeconds) || 180;
   const maxWaveBars = Number(root.dataset.voiceBars) || 64;
 
