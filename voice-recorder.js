@@ -55,7 +55,6 @@
   const MIME_TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
 
   const INTERRUPTED = 'The recording was interrupted. Check it before sending.';
-  const IDLE_HINT = 'Hold to talk, or tap to start and tap again to stop. Up to ' + maxSeconds / 60 + ' minutes.';
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -177,8 +176,8 @@
   }));
   toastClose.addEventListener('click', hideToast);
 
-  // The first message waits until the visitor scrolls to the block.
-  function showWhenSeen(message, sticky) {
+  // The 'cannot record here' message waits until the visitor scrolls to the block.
+  function showWhenSeen(message) {
     const firstState = state;
     if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver((entries) => {
@@ -186,7 +185,7 @@
       observer.disconnect();
       if (state !== firstState || !toast.hidden) return;
       status.textContent = message;
-      showToast(message, { sticky });
+      showToast(message, { sticky: true });
     }, { threshold: 0.5 });
     observer.observe(bubble);
   }
@@ -789,9 +788,8 @@
   showContactError('');
   if (canRecord) {
     setState('idle');
-    showWhenSeen(IDLE_HINT, false);
   } else {
     setState('unsupported');
-    showWhenSeen('This browser cannot record audio. Open the page in Safari or Chrome.', true);
+    showWhenSeen('This browser cannot record audio. Open the page in Safari or Chrome.');
   }
 })();
