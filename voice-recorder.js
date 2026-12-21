@@ -16,10 +16,11 @@
   const toastText = part('toast-text');
   const toastClose = part('toast-close');
   const review = part('review');
-  const player = part('player'); // optional: needed only when the player is outside the form
   const wave = part('wave');
   const seek = part('seek');
   const currentTimeText = part('current');
+  // The attribute is optional: without it the player is the element that holds the current time.
+  const player = part('player') || currentTimeText?.parentElement;
   const durationText = part('duration');
   const contactInput = part('contact');
   const contactError = part('contact-error');
