@@ -45,9 +45,8 @@
       </span>
     </button>
 
-    <p class="voice__status" data-voice-status role="status" tabindex="-1"></p>
-    <button class="voice__text-button" type="button" data-voice-undo hidden>Undo</button>
-    <button class="voice__text-button" type="button" data-voice-again hidden>Record another message</button>
+    <button class="voice__button" type="button" data-voice-delete hidden>Delete and record again</button>
+    <button class="voice__button" type="button" data-voice-again hidden>Record another message</button>
 
     <form class="voice__review" data-voice-review novalidate hidden>
       <div class="voice__player">
@@ -70,12 +69,19 @@
         <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" data-voice-website></label>
       </div>
 
-      <div class="voice__actions">
-        <button class="voice__send" type="submit" data-voice-send>Send</button>
-        <button class="voice__text-button" type="button" data-voice-delete>Delete and record again</button>
-      </div>
+      <button class="voice__send" type="submit" data-voice-send>Send</button>
     </form>
   </div>
+
+  <!-- Messages: the toast is for the eyes, the status line for screen readers. -->
+  <div class="voice__toast" data-voice-toast hidden>
+    <p class="voice__toast-text" data-voice-toast-text></p>
+    <button class="voice__toast-action" type="button" data-voice-undo hidden>Undo</button>
+    <button class="voice__toast-close" type="button" data-voice-toast-close aria-label="Close message">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"/></svg>
+    </button>
+  </div>
+  <p class="voice__status" data-voice-status role="status"></p>
 </section>
 
 <details class="test-log">

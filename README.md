@@ -39,9 +39,11 @@ Push у `main` → Netlify автоматично деплоїть у production
 - Розмітка для Webflow: секція `<section class="voice" data-voice>` з `voice-test/index.html`. Скрипт знаходить елементи за атрибутами `data-voice-*`; без будь-якого обов'язкового він не запускається і пише в консоль, чого бракує. Порядок елементів, класи й обгортки можна міняти.
 - Тестова сторінка: `/voice-test/`. Унизу є «Test report» зі станами і помилками, його зручно копіювати з телефона.
 
-Зовнішній вигляд, зокрема плеєра, задають CSS-змінні на початку `voice-recorder.css`: кольори (`--voice-ink`, `--voice-paper`), розмір фігури під час запису і прослуховування (`--voice-bubble-size`, `--voice-bubble-size-review`), висота, крок і кольори хвилі (`--voice-wave-*`). Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
+Зовнішній вигляд, зокрема плеєра, задають CSS-змінні на початку `voice-recorder.css`: кольори (`--voice-ink`, `--voice-paper`), розмір фігури під час запису і прослуховування (`--voice-bubble-size`, `--voice-bubble-size-review`), висота, крок і кольори хвилі (`--voice-wave-*`), сірі кнопки (`--voice-button-*`), тоуст (`--voice-toast-*`). Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
 
 Налаштування на секції: `data-voice-max-seconds` (ліміт, типово 180; функція приймає до 185 с), `data-voice-bars` (кількість смужок хвилі), `data-voice-endpoint` (інша адреса функції).
+
+Повідомлення показує тоуст (`data-voice-toast`) угорі екрана. Звичайні зникають через 5 секунд (`TOAST_MS`), «Recording deleted» з кнопкою Undo через 8 (`UNDO_MS`), помилки лишаються до закриття або наступної дії. Помилка в полі контакту показується під полем.
 
 Амплітуда фігури: `RETRACT` (наскільки зубці ховаються в тиші) і `OVERSHOOT` (наскільки виходять за макет на гучному звуці) у `voice-recorder.js`.
 
