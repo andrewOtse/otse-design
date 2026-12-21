@@ -26,3 +26,78 @@ npm run dev
 Push у `main` → Netlify автоматично деплоїть у production. Cache-Control виставлено на 60с (`netlify.toml`), тож зміни на опублікованому Webflow-сайті з'являються протягом ~1 хв після деплою.
 
 Для перегляду перед мержем у `main` можна також використовувати Netlify Deploy Previews (автоматичні для кожного PR).
+
+## Голосові повідомлення (`/api/voice-message`)
+
+Відвідувач записує до 3 хвилин аудіо, лишає email, Telegram або телефон і натискає «Надіслати». Функція `netlify/functions/voice-message.mjs` зберігає запис у Netlify Blobs і надсилає студії лист через Resend з аудіо у вкладенні, тож його можна слухати прямо в пошті. Форма Webflow не потрібна.
+
+Допоміжний код лежить у `netlify/lib/` (поза `netlify/functions/`, щоб Netlify не розгортав його як окрему функцію).
+
+### Блок на сторінці
+
+- `voice-recorder.js` і `voice-recorder.css` підключаються лише на сторінці з блоком: `<link rel="stylesheet" href="https://otse-design.netlify.app/voice-recorder.css">` і `<script src="https://otse-design.netlify.app/voice-recorder.js" defer></script>`.
+- Розмітка для Webflow: секція `<section class="voice" data-voice>` з `voice-test/index.html`. Скрипт знаходить елементи за атрибутами `data-voice-*`; без будь-якого обов'язкового він не запускається і пише в консоль, чого бракує. Порядок елементів, класи й обгортки можна міняти.
+- Тестова сторінка: `/voice-test/`. Унизу є «Test report» зі станами і помилками, його зручно копіювати з телефона.
+
+Зовнішній вигляд, зокрема плеєра, задають CSS-змінні на початку `voice-recorder.css`: кольори (`--voice-ink`, `--voice-paper`), розмір фігури під час запису і прослуховування (`--voice-bubble-size`, `--voice-bubble-size-review`), висота, крок і кольори хвилі (`--voice-wave-*`). Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
+
+Налаштування на секції: `data-voice-max-seconds` (ліміт, типово 180; функція приймає до 185 с), `data-voice-bars` (кількість смужок хвилі), `data-voice-endpoint` (інша адреса функції).
+
+Амплітуда фігури: `RETRACT` (наскільки зубці ховаються в тиші) і `OVERSHOOT` (наскільки виходять за макет на гучному звуці) у `voice-recorder.js`.
+
+### Запит
+
+`POST /api/voice-message`, `multipart/form-data`:
+
+| Поле | Значення |
+|---|---|
+| `audio` | файл: webm, mp4/m4a або ogg, до 4 МБ (формат перевіряється за першими байтами) |
+| `contact` | email, `@username`, `username`, посилання `t.me/...` або телефон (9-15 цифр) |
+| `duration` | тривалість у секундах, не більше 185 |
+| `id` | UUID, який клієнт створює на кожен запис і лишає тим самим при повторі |
+| `website` | honeypot, має бути порожнім |
+
+Відповідь: `200 {"ok":true,"emailed":true|false}` або `{"ok":false,"error":"<код>"}`. Коди: `method_not_allowed` 405, `forbidden_origin` 403, `invalid_request` 400, `invalid_contact` 422, `invalid_audio` 415, `too_large` 413, `not_configured` 503, `storage_failed` 502, `email_failed` 502 (і `server_error` 500 для несподіваних збоїв). Ліміт Netlify по IP (5 запитів на хвилину) повертає порожню відповідь `429` без JSON і без CORS-заголовків, інтерфейс має трактувати це як загальну помилку.
+
+Запит приймається лише з `otse.design`, `www.otse.design`, `otse-design.webflow.io`, `otse-design.netlify.app`, деплой-превʼю `*--otse-design.netlify.app` і з того самого хоста, що й сама функція (локальний сервер, тунель).
+
+### Налаштування Resend (разовий)
+
+1. Зареєструйся на https://resend.com.
+2. **API Keys** → створи ключ з доступом Sending access (`re_...`).
+3. Для листів з власної адреси: **Domains** → Add Domain → `otse.design`, додай DNS-записи (SPF, DKIM) у DNS домену і дочекайся статусу Verified. Тоді `VOICE_EMAIL_FROM` може бути, наприклад, `Otse Design <voice@otse.design>`.
+4. У Netlify: Project configuration → Environment variables, додай три змінні (див. нижче) і зроби новий деплой, бо змінні читаються при запуску функції нового деплою.
+
+Пісочниця: поки домен не підтверджено, можна використати відправника `onboarding@resend.dev`, але Resend дозволяє надсилати з нього лише на email власника акаунта Resend. Будь-який інший отримувач повертає помилку, і функція відповість `502 email_failed`. Для реальних листів треба підтверджений домен.
+
+### Змінні середовища
+
+| Змінна | Що це |
+|---|---|
+| `RESEND_API_KEY` | ключ Resend (`re_...`) |
+| `VOICE_EMAIL_FROM` | відправник, адреса на підтвердженому домені (або `onboarding@resend.dev` для тесту) |
+| `VOICE_EMAIL_TO` | отримувач; кілька адрес через кому |
+
+Ключ ніколи не кладемо в репозиторій чи `custom.js`. Для локальної роботи скопіюй `.env.example` у `.env` (він в `.gitignore`).
+
+Поведінка без змінних: у production запис усе одно зберігається, у лог іде помилка, а відвідувач бачить `503 not_configured`. В інших контекстах (превʼю, локально) відповідь `200` з `emailed:false`, щоб інтерфейс можна було тестувати до підключення Resend. Якщо Resend відхилив лист, функція відповідає `502 email_failed`; повтор з тим самим `id` перезаписує той самий файл і не створює дубль листа (Idempotency-Key).
+
+### Де лежать записи
+
+Netlify Blobs: Netlify UI → проєкт → Blobs.
+
+- Store `voice-messages` для production, ключ `<id>.webm|m4a|ogg`.
+- Store `voice-messages-test` для всіх інших контекстів (превʼю, branch deploy, локально), щоб тести не змішувалися з реальними заявками.
+- У метаданих: контакт, тривалість, тип файлу, час створення.
+
+Записи самі не видаляються. Якщо потрібно, очищай їх вручну в UI або CLI (`netlify blobs:list voice-messages`).
+
+### Локальний запуск і тести
+
+```bash
+npm install
+npm test                       # юніт-тести (node --test), без мережі
+netlify dev --offline          # функція на http://localhost:8888/api/voice-message
+```
+
+Локально Blobs працюють у пісочниці `.netlify/blobs-serve`, ліміт 5 запитів на хвилину на localhost не застосовується (діє лише на деплої). Не використовуй `netlify deploy` з цієї папки.

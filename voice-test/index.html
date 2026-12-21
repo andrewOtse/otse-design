@@ -2,164 +2,124 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Voice recorder test</title>
+<title>Voice message test</title>
+<link rel="stylesheet" href="/voice-recorder.css">
 <style>
+  /* Stand-in for the Webflow page: same variables and fluid root size as the live site. */
+  :root { --black: #000; --white: white; --grey: #908f8f; }
+  html { font-size: 1rem; }
+  @media screen and (min-width: 992px) and (max-width: 1600px) { html { font-size: 1vw; } }
+  @media screen and (min-width: 768px) and (max-width: 991px) { html { font-size: 1.2vw; } }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 20px; background: #fff; color: #000; }
-  h1 { font-size: 18px; margin: 0 0 16px; }
-  #blob {
-    width: 220px; height: 220px; margin: 24px auto; border-radius: 50%;
-    background: #000; color: #fff; display: flex; align-items: center; justify-content: center;
-    font-size: 15px; text-align: center; padding: 20px;
-    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-    touch-action: none; transition: transform .15s; cursor: pointer;
+  *:focus { outline: 0; }
+  body {
+    margin: 0;
+    padding: 2rem 0.75rem;
+    overflow-x: clip;
+    background: #fff;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
-  #blob.rec { background: #d00; transform: scale(1.08); }
-  #timer { text-align: center; font-variant-numeric: tabular-nums; min-height: 20px; }
-  audio { width: 100%; margin: 12px 0; }
-  #log { font: 12px/1.45 ui-monospace, Menlo, monospace; background: #f3f3f3; padding: 12px; white-space: pre-wrap; word-break: break-word; border-radius: 8px; }
-  button.small { padding: 10px 14px; font-size: 14px; border: 1px solid #000; background: #fff; border-radius: 8px; margin: 4px 4px 4px 0; }
-  .ok { color: #070; } .bad { color: #c00; }
+  @media screen and (max-width: 767px) { body { padding: 2rem 1rem; } }
+  .test-log { margin-top: 6rem; font: 12px/1.5 ui-monospace, Menlo, monospace; }
+  .test-log summary { padding: 12px 0; cursor: pointer; }
+  .test-log pre { margin: 0 0 12px; padding: 12px; background: #f3f3f3; white-space: pre-wrap; word-break: break-word; }
+  .test-log button { padding: 10px 14px; border: 1px solid #000; background: #fff; font: inherit; }
 </style>
 </head>
 <body>
-<h1>Hold and tell — test</h1>
 
-<div id="blob">TAP TO ALLOW MIC</div>
-<div id="timer"></div>
-<audio id="player" controls hidden></audio>
+<!-- Voice block: this markup is what goes to Webflow. -->
+<section class="voice" data-voice data-voice-max-seconds="180" data-voice-bars="64" aria-labelledby="voice-title">
+  <h2 class="voice__title" id="voice-title">Contact us</h2>
+  <p class="voice__intro">Tell us what you would like to make with us. Hold the bubble and just say it.</p>
 
-<div>
-  <button class="small" id="copy">Copy report</button>
-  <button class="small" id="clear">Clear log</button>
-</div>
+  <div class="voice__stage">
+    <button class="voice__bubble" type="button" data-voice-bubble>
+      <span class="voice__bubble-shape" data-voice-bubble-shape></span>
+      <span class="voice__bubble-text">
+        <span class="voice__time" data-voice-time aria-hidden="true" hidden>0:00</span>
+        <span class="voice__label" data-voice-label>Hold and tell</span>
+      </span>
+    </button>
 
-<div id="log"></div>
+    <p class="voice__status" data-voice-status role="status" tabindex="-1"></p>
+    <button class="voice__text-button" type="button" data-voice-undo hidden>Undo</button>
+    <button class="voice__text-button" type="button" data-voice-again hidden>Record another message</button>
+
+    <form class="voice__review" data-voice-review novalidate hidden>
+      <div class="voice__player">
+        <span class="voice__player-time" data-voice-current>0:00</span>
+        <div class="voice__track">
+          <div class="voice__wave" data-voice-wave aria-hidden="true"></div>
+          <input class="voice__seek" type="range" min="0" max="1" step="0.01" value="0" data-voice-seek aria-label="Playback position">
+        </div>
+        <span class="voice__player-time voice__player-time--total" data-voice-duration>0:00</span>
+      </div>
+
+      <div class="voice__field">
+        <label class="voice__field-label" for="voice-contact">Where should we reply?</label>
+        <input class="voice__input" id="voice-contact" name="contact" type="text" inputmode="email" autocomplete="email"
+          autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" placeholder="Email or @telegram"
+          aria-describedby="voice-contact-error" data-voice-contact>
+        <p class="voice__error" id="voice-contact-error" data-voice-contact-error role="alert" hidden></p>
+      </div>
+      <div class="voice__trap" aria-hidden="true">
+        <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" data-voice-website></label>
+      </div>
+
+      <div class="voice__actions">
+        <button class="voice__send" type="submit" data-voice-send>Send</button>
+        <button class="voice__text-button" type="button" data-voice-delete>Delete and record again</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<details class="test-log">
+  <summary>Test report</summary>
+  <pre data-test-log></pre>
+  <button type="button" data-test-copy>Copy report</button>
+</details>
 
 <script>
-(function () {
-  const blobEl = document.getElementById('blob');
-  const timerEl = document.getElementById('timer');
-  const player = document.getElementById('player');
-  const logEl = document.getElementById('log');
+  // Test page only: collects what is needed to debug a phone we cannot plug in.
+  (function () {
+    const logElement = document.querySelector('[data-test-log]');
+    const log = (text) => {
+      logElement.textContent += '[' + new Date().toLocaleTimeString() + '] ' + text + '\n';
+    };
 
-  let stream = null, recorder = null, chunks = [], startedAt = 0, tick = null, mimeType = '';
-
-  function log(msg, cls) {
-    const line = document.createElement('div');
-    if (cls) line.className = cls;
-    line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
-    logEl.appendChild(line);
-  }
-
-  // ---------- Environment report ----------
-  const ua = navigator.userAgent;
-  const inApp =
-    /Instagram/i.test(ua) ? 'Instagram' :
-    /FBAN|FBAV/i.test(ua) ? 'Facebook' :
-    /Telegram/i.test(ua) ? 'Telegram' : 'not detected (may still be in-app)';
-
-  log('UA: ' + ua);
-  log('In-app browser: ' + inApp);
-  log('Secure context (HTTPS): ' + window.isSecureContext, window.isSecureContext ? 'ok' : 'bad');
-  log('navigator.mediaDevices: ' + !!navigator.mediaDevices, navigator.mediaDevices ? 'ok' : 'bad');
-  log('getUserMedia: ' + !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
-      (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'ok' : 'bad');
-  log('MediaRecorder: ' + !!window.MediaRecorder, window.MediaRecorder ? 'ok' : 'bad');
-
-  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/ogg;codecs=opus'];
-  if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
-    candidates.forEach(t => log('  ' + t + ': ' + MediaRecorder.isTypeSupported(t)));
-    mimeType = candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
-  }
-  log('Chosen mimeType: ' + (mimeType || '(browser default)'));
-
-  // ---------- Mic permission (first tap) ----------
-  async function ensureMic() {
-    if (stream) return true;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      log('Mic access granted', 'ok');
-      blobEl.textContent = 'HOLD AND TELL';
-      return true;
-    } catch (e) {
-      log('Mic error: ' + e.name + ' — ' + e.message, 'bad');
-      blobEl.textContent = 'MIC BLOCKED';
-      return false;
+    log('UA: ' + navigator.userAgent);
+    log('HTTPS: ' + isSecureContext + ', microphone API: ' + Boolean(navigator.mediaDevices) + ', MediaRecorder: ' + Boolean(window.MediaRecorder));
+    if (window.MediaRecorder) {
+      ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus']
+        .forEach((type) => log('  ' + type + ': ' + MediaRecorder.isTypeSupported(type)));
     }
-  }
 
-  // ---------- Recording ----------
-  function startRec() {
-    chunks = [];
-    try {
-      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-    } catch (e) {
-      log('MediaRecorder init error: ' + e.name + ' — ' + e.message, 'bad');
-      return;
-    }
-    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    recorder.onstop = onStop;
-    recorder.onerror = e => log('Recorder error: ' + (e.error && e.error.name), 'bad');
-    recorder.start(250);
-    startedAt = Date.now();
-    blobEl.classList.add('rec');
-    blobEl.textContent = 'RECORDING…';
-    tick = setInterval(() => { timerEl.textContent = ((Date.now() - startedAt) / 1000).toFixed(1) + ' s'; }, 100);
-    log('Recording started (' + recorder.mimeType + ')');
-  }
+    document.addEventListener('voice:statechange', (event) => log(event.detail.state + (event.detail.message ? ': ' + event.detail.message : '')));
+    document.addEventListener('voice:recorded', (event) => log('Recorded ' + event.detail.seconds.toFixed(1) + ' s, ' + (event.detail.size / 1024).toFixed(0) + ' KB, ' + event.detail.type));
+    document.addEventListener('voice:sent', (event) => log('Saved. Email sent: ' + event.detail.emailed));
+    document.addEventListener('voice:senderror', (event) => log('Send error: ' + event.detail.error + ', HTTP ' + event.detail.status));
 
-  function stopRec() {
-    if (!recorder || recorder.state !== 'recording') return;
-    recorder.stop();
-    clearInterval(tick);
-    blobEl.classList.remove('rec');
-    blobEl.textContent = 'HOLD AND TELL';
-  }
+    const warn = console.warn;
+    console.warn = function (...args) {
+      log('WARN ' + args.map(String).join(' '));
+      warn.apply(console, args);
+    };
 
-  function onStop() {
-    const dur = (Date.now() - startedAt) / 1000;
-    const type = recorder.mimeType || mimeType || 'audio/webm';
-    const file = new Blob(chunks, { type });
-    if (dur < 1) {
-      log('Too short (' + dur.toFixed(1) + ' s), ignored', 'bad');
-      timerEl.textContent = 'Hold a bit longer';
-      return;
-    }
-    log('Recorded ' + dur.toFixed(1) + ' s, ' + (file.size / 1024).toFixed(1) + ' KB, type ' + type,
-        file.size > 0 ? 'ok' : 'bad');
-    player.src = URL.createObjectURL(file);
-    player.hidden = false;
-  }
-
-  // ---------- Pointer handling ----------
-  let holding = false;
-  blobEl.addEventListener('pointerdown', async e => {
-    e.preventDefault();
-    if (!stream) { await ensureMic(); return; } // first tap only asks permission
-    holding = true;
-    blobEl.setPointerCapture(e.pointerId);
-    startRec();
-  });
-  ['pointerup', 'pointercancel'].forEach(evt =>
-    blobEl.addEventListener(evt, e => {
-      if (!holding) return;
-      holding = false;
-      if (evt === 'pointercancel') log('pointercancel fired (gesture interrupted)', 'bad');
-      stopRec();
-    })
-  );
-  blobEl.addEventListener('contextmenu', e => e.preventDefault());
-
-  // ---------- Utils ----------
-  document.getElementById('copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(logEl.innerText); log('Report copied', 'ok'); }
-    catch (e) { log('Clipboard blocked — select the log manually', 'bad'); }
-  };
-  document.getElementById('clear').onclick = () => { logEl.innerHTML = ''; };
-})();
+    document.querySelector('[data-test-copy]').addEventListener('click', async (event) => {
+      try {
+        await navigator.clipboard.writeText(logElement.textContent);
+        event.target.textContent = 'Copied';
+      } catch (error) {
+        event.target.textContent = 'Select the text by hand';
+      }
+    });
+  })();
 </script>
+<script src="/voice-recorder.js" defer></script>
 </body>
 </html>

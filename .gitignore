@@ -10,3 +10,8 @@ CLAUDE.md
 docs/
 .claude/
 .playwright-mcp/
+
+# Local secrets (copy .env.example to .env)
+.env
+.env.*
+!.env.example
