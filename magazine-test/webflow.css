@@ -1,6 +1,10 @@
-/* Test page only: the Webflow styles the Magazine section relies on. The section has no native styles of its own
-   (the magazine* classes are empty in Webflow); these are the global ones it meets: .section, .container, the
-   base tags and the w-* helper classes. Editing this file does not change the site. */
+/* Test page only: a stand-in for the CSS Webflow publishes for this section. Editing this file does not change the
+   site. Two parts: (1) the global Webflow styles the section meets (.section, .container, base tags, w-* helpers);
+   (2) the magazine* / video-player classes as they are set in the Webflow Designer. Part 2 is generated from a
+   readback of the Designer styles (Webflow data_style_tool, 2026-12-22), in Webflow's order: base rules, then
+   the 991 / 767 / 479 px breakpoints. When the Designer styles change, regenerate part 2 rather than editing it. */
+
+/* ---------- 1. Global Webflow styles ---------- */
 
 .section {
   display: flex;
@@ -25,7 +29,7 @@
   .container { padding-right: 1rem; padding-left: 1rem; }
 }
 
-/* Webflow's normalize and base tags, so the overrides in magazine.css are tested against them */
+/* Webflow's normalize and base tags: the Designer class styles below must beat them */
 h2, h3 { margin-top: 20px; margin-bottom: 10px; font-weight: bold; }
 h2 { font-size: 32px; line-height: 36px; }
 h3 { font-size: 24px; line-height: 30px; }
@@ -34,3 +38,388 @@ a { background-color: transparent; color: inherit; text-decoration: underline; }
 .w-inline-block { max-width: 100%; display: inline-block; }
 .w-embed:before, .w-embed:after { content: " "; grid-area: 1 / 1 / 2 / 2; display: table; }
 .w-embed:after { clear: both; }
+
+/* ---------- 2. Designer class styles (generated from the Webflow readback) ---------- */
+
+.magazine {
+  width: 100%;
+  color: var(--black);
+  font-size: 1.375rem;
+  line-height: 1.625rem;
+}
+
+.magazine__head {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 1fr auto;
+}
+
+.magazine__title {
+  margin-top: 0px;
+  margin-right: 0px;
+  margin-bottom: 0px;
+  margin-left: 0px;
+  font-weight: 400;
+  text-transform: uppercase;
+  grid-column-start: 1;
+  grid-row-start: 1;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.magazine__subtitle {
+  margin-top: -0.4rem;
+  margin-left: 6.95rem;
+  color: var(--beige);
+  text-transform: uppercase;
+  grid-column-start: 1;
+  grid-row-start: 2;
+}
+
+.magazine__button {
+  display: inline-flex;
+  height: 1.75rem;
+  max-width: none;
+  padding-top: 0px;
+  padding-right: 0.375rem;
+  padding-bottom: 0px;
+  padding-left: 0.375rem;
+  align-items: center;
+  border-top-left-radius: 0.1875rem;
+  border-top-right-radius: 0.1875rem;
+  border-bottom-left-radius: 0.1875rem;
+  border-bottom-right-radius: 0.1875rem;
+  background-color: var(--glight-rey);
+  color: var(--black);
+  text-decoration-line: none;
+}
+
+.magazine__button:focus-visible {
+  outline-color: var(--black);
+  outline-offset: 0.25rem;
+  outline-style: solid;
+  outline-width: 0.125rem;
+}
+
+.magazine__button.magazine__button--all {
+  margin-top: -0.05rem;
+  align-self: start;
+  grid-column-start: 2;
+  grid-row-end: span 2;
+  grid-row-start: 1;
+}
+
+.magazine__button-text {
+  white-space: nowrap;
+}
+
+.magazine__arrow {
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-left: 0.6875rem;
+  flex-grow: 0;
+  flex-shrink: 0;
+  flex-basis: auto;
+}
+
+.magazine__list {
+  display: flex;
+  margin-top: 8.75rem;
+  flex-direction: column;
+}
+
+.magazine__card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.magazine__card.magazine__card--interview {
+  width: 43.75rem;
+  max-width: 100%;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.magazine__card.magazine__card--essay {
+  margin-top: 14.5rem;
+}
+
+.magazine__card.magazine__card--video {
+  margin-top: 20.4rem;
+}
+
+.magazine__meta {
+  display: flex;
+  width: 100%;
+  max-width: 75rem;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.magazine__meta.magazine__meta--video {
+  max-width: 73rem;
+}
+
+.magazine__tag {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.magazine__kind {
+  margin-top: -0.5rem;
+  margin-left: 1.375rem;
+}
+
+.magazine__date {
+  color: var(--beige);
+}
+
+.magazine__media {
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+.magazine__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+.magazine__media.magazine__media--cover {
+  width: 31.08rem;
+  max-width: 100%;
+  margin-top: -0.375rem;
+  aspect-ratio: 497.311 / 705.324;
+  background-color: var(--white);
+}
+
+.magazine__logo {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 100%;
+  height: 45.65%;
+  pointer-events: none;
+  color: var(--white);
+}
+
+.magazine__barcode {
+  position: absolute;
+  left: 50%;
+  top: 87.6%;
+  width: 89.46%;
+  aspect-ratio: 1594 / 218;
+  background-color: var(--white);
+  pointer-events: none;
+  transform: translateX(-50%);
+  color: var(--black);
+}
+
+.magazine__media.magazine__media--ellipse {
+  width: 64.94rem;
+  max-width: 100%;
+  margin-top: 1.375rem;
+  aspect-ratio: 1039.068 / 378.749;
+  border-top-left-radius: 50%;
+  border-top-right-radius: 50%;
+  border-bottom-left-radius: 50%;
+  border-bottom-right-radius: 50%;
+}
+
+.video-player {
+  position: relative;
+  color: var(--black);
+  font-size: 1.375rem;
+  line-height: 1.625rem;
+}
+
+.video-player.magazine__player {
+  width: 62.18rem;
+  max-width: 100%;
+}
+
+.video-player__poster {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.magazine__texts {
+  width: 31.25rem;
+  max-width: 100%;
+  margin-top: 2.25rem;
+}
+
+.magazine__texts.magazine__texts--essay {
+  margin-top: 4.65rem;
+}
+
+.magazine__texts.magazine__texts--video {
+  margin-top: 4.5rem;
+}
+
+.magazine__topic {
+  margin-top: 0px;
+  margin-right: 0px;
+  margin-bottom: 0px;
+  margin-left: 0px;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.magazine__name {
+  margin-top: 0.15rem;
+}
+
+.magazine__lead {
+  margin-top: 1.625rem;
+}
+
+.magazine__button.magazine__button--read {
+  position: absolute;
+  top: 31.5rem;
+  left: calc(100% - 0.75rem);
+}
+
+@media screen and (max-width: 991px) {
+  .magazine {
+    font-size: 1.6rem;
+    line-height: 1.9rem;
+  }
+
+  .magazine__subtitle {
+    margin-left: 8.1rem;
+  }
+
+  .magazine__button {
+    height: 2rem;
+    padding-top: 0px;
+    padding-right: 0.45rem;
+    padding-bottom: 0px;
+    padding-left: 0.45rem;
+  }
+
+  .magazine__arrow {
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-left: 0.8rem;
+  }
+
+  .magazine__list {
+    margin-top: 7rem;
+  }
+
+  .magazine__card.magazine__card--essay {
+    margin-top: 11rem;
+  }
+
+  .magazine__card.magazine__card--video {
+    margin-top: 14rem;
+  }
+
+  .magazine__kind {
+    margin-left: 1.6rem;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .magazine {
+    font-size: 1.375rem;
+    line-height: 1.625rem;
+  }
+
+  .magazine__subtitle {
+    margin-left: 6.95rem;
+  }
+
+  .magazine__button {
+    height: 1.75rem;
+    padding-right: 0.375rem;
+    padding-left: 0.375rem;
+  }
+
+  .magazine__arrow {
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-left: 0.6875rem;
+  }
+
+  .magazine__list {
+    margin-top: 9.375rem;
+  }
+
+  .magazine__card.magazine__card--interview {
+    width: 100%;
+    max-width: 30rem;
+  }
+
+  .magazine__card.magazine__card--essay {
+    margin-top: 13rem;
+  }
+
+  .magazine__card.magazine__card--video {
+    margin-top: 12rem;
+  }
+
+  .magazine__kind {
+    margin-left: 1.375rem;
+  }
+
+  .magazine__media.magazine__media--cover {
+    width: 100%;
+    margin-top: 0.6rem;
+  }
+
+  .magazine__media.magazine__media--ellipse {
+    width: 100%;
+    margin-top: 2rem;
+  }
+
+  .video-player {
+    font-size: 1rem;
+    line-height: 1.25rem;
+  }
+
+  .video-player.magazine__player {
+    width: 100%;
+    margin-top: 0.6rem;
+  }
+
+  .magazine__texts {
+    width: 100%;
+    margin-top: 1.4rem;
+  }
+
+  .magazine__texts.magazine__texts--essay {
+    margin-top: 2.5rem;
+  }
+
+  .magazine__texts.magazine__texts--video {
+    margin-top: 0.7rem;
+  }
+
+  .magazine__button.magazine__button--read {
+    position: static;
+    margin-top: 1.5rem;
+    align-self: flex-start;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  .video-player {
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+  }
+}

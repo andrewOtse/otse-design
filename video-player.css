@@ -1,7 +1,14 @@
 /* Otse.design: custom video player. Loaded by custom.css. Markup contract: README.md ("Відеоплеєр").
    The script builds everything inside .video-player except the poster <img>.
-   Sizes come from the 1920 mockup (px / 16 = rem); the fluid root font size scales them. */
+   Sizes come from the 1920 mockup (px / 16 = rem); the fluid root font size scales them.
+   The two classes that exist in the Webflow markup are styled in the Designer, not here:
+   .video-player (position: relative, colour --black, type 1.375/1.625rem, 1/1.25rem at <=767, 0.875/1.125rem
+   at <=479) and .video-player__poster (block, width 100%, height auto, aspect-ratio 16 / 9, object-fit cover),
+   so the Designer shows a sized placeholder before the script runs. The width of the player comes from a combo
+   class of the section that uses it (e.g. magazine__player). This file styles what the script creates. */
 
+/* Module settings read by the rules below (all for elements the script creates). Kept here, not in the Designer,
+   so every copy of the player gets the same defaults and the tablet block can raise them with max(..., px). */
 .video-player {
   --video-player-ratio: 16 / 9; /* shape of the video area */
   --video-player-fit: cover; /* how the video and poster fill it: cover crops, contain letterboxes */
@@ -13,11 +20,6 @@
   --video-player-chip-height: 1.75rem;
   --video-player-bar-height: 2.9375rem;
   --video-player-button-width: 3.125rem;
-
-  position: relative;
-  color: var(--black, #000);
-  font-size: 1.375rem;
-  line-height: 1.625rem;
 }
 
 .video-player [hidden] {
@@ -51,19 +53,26 @@
   cursor: pointer;
 }
 
-.video-player__video,
-.video-player .video-player__poster {
+.video-player__video {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  max-width: none;
   object-fit: var(--video-player-fit);
 }
 
-.video-player .video-player__poster {
+/* The script moves the poster into .video-player__screen; from then on it lies over the video. The Designer
+   styles the poster as it sits in the Webflow markup (a 16:9 block), and cannot target it by its new parent. */
+.video-player__screen .video-player__poster {
+  position: absolute;
+  inset: 0;
   z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  object-fit: var(--video-player-fit);
   transition: opacity 0.2s ease, visibility 0.2s;
 }
 
@@ -338,22 +347,12 @@
 }
 
 @media screen and (max-width: 767px) {
-  .video-player {
-    font-size: 1rem;
-    line-height: 1.25rem;
-  }
-
   .video-player__full {
     gap: 0.625rem;
   }
 }
 
 @media screen and (max-width: 479px) {
-  .video-player {
-    font-size: 0.875rem;
-    line-height: 1.125rem;
-  }
-
   .video-player__chip {
     padding: 0 0.375rem;
   }
@@ -368,7 +367,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .video-player .video-player__poster {
+  .video-player__screen .video-player__poster {
     transition: none;
   }
 }

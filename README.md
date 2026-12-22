@@ -58,7 +58,10 @@ Push у `main` → Netlify автоматично деплоїть у production
 
 ### Стилі
 
-Усе в `video-player.css`. Пропорції (`--video-player-ratio`, типово 16 / 9), заповнення кадру (`--video-player-fit`: `cover` обрізає, `contain` лишає поля) і кольори (`--video-player-chip`, `--video-player-hover`, `--video-player-bar-bg`, `--video-player-bar-idle`, `--video-player-bar-played`) задаються змінними на `.video-player` угорі файлу. Ширину блоку задає Webflow. На планшеті й телефоні всі кнопки мають щонайменше 44 px для пальця.
+Стилі в двох місцях:
+
+- **Webflow Designer** (класи, що є в розмітці Webflow). Клас `.video-player`: `position: relative`, колір `--black`, шрифт 1.375rem / 1.625rem (≤767: 1rem / 1.25rem, ≤479: 0.875rem / 1.125rem). Клас `.video-player__poster`: `display: block`, ширина 100%, висота auto, max-width none, `aspect-ratio: 16 / 9`, `object-fit: cover`. Завдяки цьому в Designer видно заглушку плеєра правильного розміру ще до запуску скрипта. Ці класи вже налаштовані на сайті, тож новий плеєр з тими самими класами їх отримає; якщо плеєр переносять на інший сайт Webflow, ці стилі треба задати там у Designer. Ширину плеєра задає комбо-клас секції на корені (у Magazine це `magazine__player`: 62.18rem, max-width 100%; ≤767: 100%), а не сам `.video-player`.
+- **`video-player.css`**: усе, що створює скрипт (екран, кнопки, хвиля, стани `.is-playing`, `.is-disabled`, повний екран), і постер після того, як скрипт переніс його в екран. Пропорції (`--video-player-ratio`, типово 16 / 9), заповнення кадру (`--video-player-fit`: `cover` обрізає, `contain` лишає поля) і кольори (`--video-player-chip`, `--video-player-hover`, `--video-player-bar-bg`, `--video-player-bar-idle`, `--video-player-bar-played`) задаються змінними на `.video-player` угорі файлу. Якщо міняєш `--video-player-ratio`, зміни й `aspect-ratio` постера в Designer, інакше заглушка до запуску скрипта матиме іншу форму. На планшеті й телефоні всі кнопки мають щонайменше 44 px для пальця.
 
 ## Голосові повідомлення (`/api/voice-message`)
 
