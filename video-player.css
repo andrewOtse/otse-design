@@ -37,7 +37,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-:where(.video-player) button:disabled {
+:where(.video-player) button:disabled,
+:where(.video-player) button[aria-disabled="true"] {
   cursor: default;
 }
 
@@ -141,7 +142,7 @@
 }
 
 @media (hover: hover) {
-  .video-player__volume-button:not(:disabled):hover,
+  .video-player__volume-button:not(:disabled):not([aria-disabled="true"]):hover,
   .video-player__mute:hover,
   .video-player__full:hover {
     background: var(--video-player-hover);
@@ -152,7 +153,8 @@
   background: var(--video-player-hover);
 }
 
-.video-player__volume-button:disabled {
+.video-player__volume-button:disabled,
+.video-player__volume-button[aria-disabled="true"] {
   opacity: 0.35;
 }
 

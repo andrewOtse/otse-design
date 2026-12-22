@@ -403,18 +403,17 @@ function setupPlayer(root) {
 
   function syncVolume() {
     const level = Math.round(video.volume * 10) / 10;
-    const downWasFocused = document.activeElement === volumeDown;
-    const upWasFocused = document.activeElement === volumeUp;
-    volumeDown.disabled = level <= 0;
-    volumeUp.disabled = level >= 1;
-    // A button that turns disabled loses focus; hand it to the other one.
-    if (downWasFocused && volumeDown.disabled) volumeUp.focus();
-    if (upWasFocused && volumeUp.disabled) volumeDown.focus();
+    // aria-disabled (not disabled) at a limit: focus stays on the button, so a held Enter/Space cannot
+    // jump to the other button and reverse the direction; stepVolume ignores activations at the limit.
+    volumeDown.setAttribute('aria-disabled', String(level <= 0));
+    volumeUp.setAttribute('aria-disabled', String(level >= 1));
     muteButton.setAttribute('aria-pressed', String(video.muted));
     root.classList.toggle('is-muted', video.muted || level <= 0);
   }
 
   function stepVolume(direction) {
+    const button = direction < 0 ? volumeDown : volumeUp;
+    if (button.getAttribute('aria-disabled') === 'true') return;
     const next = Math.round((video.volume + direction * VOLUME_STEP) * 10) / 10;
     video.volume = Math.min(1, Math.max(0, next));
     status.textContent = 'Volume ' + Math.round(video.volume * 100) + '%';
