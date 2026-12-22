@@ -1,6 +1,15 @@
 [build]
   publish = "."
 
+[build.environment]
+  NODE_VERSION = "22"
+
+# Local `netlify dev` only. Filled by scripts/dev-tunnel.sh with tracked files;
+# serving "." would expose CLAUDE.md, docs/ and .git/ through the tunnel.
+[dev]
+  framework = "#static"
+  publish = ".netlify/tunnel"
+
 [[headers]]
   for = "/custom.js"
   [headers.values]
@@ -12,3 +21,67 @@
   [headers.values]
     Cache-Control = "public, max-age=60, must-revalidate"
     Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/voice-recorder.js"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/voice-recorder.css"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+    Access-Control-Allow-Origin = "*"
+
+# publish = "." makes every file in the repo a static file. Hide what is not
+# part of the site (dependencies, function source, tests, config). Functions
+# are not affected: they are served from /api/voice-message.
+
+[[redirects]]
+  from = "/node_modules/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/tests/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/scripts/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package-lock.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.env*"
+  to = "/404.html"
+  status = 404
+  force = true

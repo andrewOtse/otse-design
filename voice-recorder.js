@@ -1,0 +1,799 @@
+// Otse.design: voice message block for Webflow. ES module, loaded by custom.js.
+// Markup contract and settings are described in README.md ("Голосові повідомлення").
+
+(function () {
+  const root = document.querySelector('[data-voice]');
+  if (!root) return;
+
+  const TAG = '[voice-recorder]';
+  const part = (name) => root.querySelector('[data-voice-' + name + ']');
+  const bubble = part('bubble');
+  const bubbleShape = part('bubble-shape');
+  const label = part('label');
+  const time = part('time');
+  const status = part('status');
+  const toast = part('toast');
+  const toastText = part('toast-text');
+  const toastClose = part('toast-close');
+  const review = part('review');
+  const wave = part('wave');
+  const seek = part('seek');
+  const currentTimeText = part('current');
+  // The attribute is optional: without it the player is the element that holds the current time.
+  const player = part('player') || currentTimeText?.parentElement;
+  const durationText = part('duration');
+  const contactInput = part('contact');
+  const contactError = part('contact-error');
+  const honeypot = part('website');
+  const sendButton = part('send');
+  const deleteButton = part('delete');
+  const undoButton = part('undo');
+  const againButton = part('again');
+
+  const required = { bubble, bubbleShape, label, time, status, toast, toastText, toastClose, review, wave, seek, currentTimeText,
+    durationText, contactInput, contactError, sendButton, deleteButton, undoButton, againButton };
+  const missing = Object.keys(required).filter((name) => !required[name]);
+  if (missing.length) {
+    console.warn(TAG, 'Missing elements:', missing.join(', '));
+    return;
+  }
+
+  const endpoint = root.dataset.voiceEndpoint || new URL('/api/voice-message', import.meta.url).href;
+  const maxSeconds = Number(root.dataset.voiceMaxSeconds) || 180;
+  const maxWaveBars = Number(root.dataset.voiceBars) || 64;
+
+  const MIN_WAVE_STEP = 5; // px per bar; thinner bars look uneven
+  const MIN_SECONDS = 1;
+  const COUNTDOWN_SECONDS = 15;
+  const TAP_MS = 400; // a shorter press starts hands-free recording
+  const PROMPT_MS = 700; // a longer wait for the mic means the browser showed a prompt
+  const READY_MS = 30000; // how long an unused microphone stays open
+  const TOAST_MS = 5000;
+  const UNDO_MS = 8000;
+  const SEND_TIMEOUT_MS = 60000;
+  const CONTACT_MESSAGE = 'Enter an email or a Telegram username, like @name.';
+
+  // AAC first: iPhone Mail cannot play WebM attachments.
+  const MIME_TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+
+  const INTERRUPTED = 'The recording was interrupted. Check it before sending.';
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let state = '';
+  let stream = null;
+  let readyTimer = 0;
+  let take = null; // recording in progress
+  let recording = null; // finished recording: { id, blob, url, seconds, frames }
+  let deleted = null; // last deleted recording, kept while its toast is open
+  let press = null; // { at, held, state } of the current pointer press
+
+  // ---------- State ----------
+
+  // The message goes to a toast. kind: 'info' closes by itself, 'error' waits for the visitor,
+  // 'quiet' is for screen readers only, when the block already shows the same thing.
+  function setState(next, message, kind) {
+    state = next;
+    root.dataset.voiceState = next;
+    status.textContent = message || '';
+    if (message && kind !== 'quiet') showToast(message, { sticky: kind === 'error' });
+    else hideToast();
+
+    const reviewing = next === 'review' || next === 'sending';
+    review.hidden = !reviewing;
+    if (player) player.hidden = !reviewing;
+    time.hidden = next !== 'recording';
+    againButton.hidden = next !== 'sent';
+    deleteButton.hidden = !reviewing;
+
+    const sending = next === 'sending';
+    sendButton.disabled = sending;
+    deleteButton.disabled = sending;
+    contactInput.readOnly = sending;
+    sendButton.textContent = sending ? 'Sending…' : 'Send';
+    bubble.disabled = next === 'sent' || next === 'unsupported';
+
+    updateLabel();
+    equalizer.wake();
+    emit('statechange', { state: next, message: message || '' });
+  }
+
+  function updateLabel() {
+    const labels = {
+      idle: 'Hold and tell',
+      requesting: 'Allow the mic',
+      ready: 'Hold and tell',
+      recording: take && take.handsFree ? 'Tap to stop' : 'Release to stop',
+      stopping: 'One moment',
+      review: audio.paused ? 'Play' : 'Pause',
+      sending: audio.paused ? 'Play' : 'Pause',
+      sent: 'Thank you',
+      unsupported: 'No recording here',
+    };
+    label.textContent = labels[state];
+  }
+
+  function emit(name, detail) {
+    root.dispatchEvent(new CustomEvent('voice:' + name, { detail, bubbles: true }));
+  }
+
+  function formatTime(seconds) {
+    const whole = Math.max(0, Math.floor(seconds));
+    return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+  }
+
+  // ---------- Toast ----------
+
+  // As a popover the toast stays above everything, even inside a transformed Webflow section.
+  const usesPopover = 'popover' in HTMLElement.prototype;
+  if (usesPopover) toast.popover = 'manual';
+
+  let toastTimer = 0;
+  let toastDuration = 0; // 0 means it waits for the visitor
+  let toastLeaving = null;
+
+  function moveToast(from, to) {
+    const frames = [from, to].map((visible) => ({
+      opacity: visible,
+      translate: reducedMotion.matches ? 'none' : '0 ' + (visible - 1) * 0.75 + 'rem',
+    }));
+    return toast.animate(frames, { duration: to ? 250 : 150, easing: 'ease-out', fill: to ? 'none' : 'forwards' });
+  }
+
+  function showToast(message, { sticky = false, duration = TOAST_MS, undo = false } = {}) {
+    if (!undo) forgetDeleted();
+    if (toastLeaving) toastLeaving.cancel();
+    toastLeaving = null;
+    toastText.textContent = message;
+    undoButton.hidden = !undo;
+    toast.hidden = false;
+    if (usesPopover && !toast.matches(':popover-open')) toast.showPopover();
+    moveToast(0, 1);
+    toastDuration = sticky ? 0 : duration;
+    startToastTimer();
+  }
+
+  function startToastTimer() {
+    clearTimeout(toastTimer);
+    if (toastDuration) toastTimer = setTimeout(hideToast, toastDuration);
+  }
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    forgetDeleted();
+    if (toast.hidden || toastLeaving) return;
+    if (toast.contains(document.activeElement)) (state === 'sent' ? againButton : bubble).focus({ preventScroll: true });
+    toastLeaving = moveToast(1, 0);
+    toastLeaving.onfinish = () => {
+      toastLeaving.cancel();
+      toastLeaving = null;
+      if (usesPopover) toast.hidePopover();
+      toast.hidden = true;
+    };
+  }
+
+  // The visitor can take their time while pointing at the toast or using its buttons.
+  ['pointerenter', 'focusin'].forEach((name) => toast.addEventListener(name, () => clearTimeout(toastTimer)));
+  ['pointerleave', 'focusout'].forEach((name) => toast.addEventListener(name, () => {
+    if (!toast.hidden && !toastLeaving) startToastTimer();
+  }));
+  toastClose.addEventListener('click', hideToast);
+
+  // The 'cannot record here' message waits until the visitor scrolls to the block.
+  function showWhenSeen(message) {
+    const firstState = state;
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      if (state !== firstState || !toast.hidden) return;
+      status.textContent = message;
+      showToast(message, { sticky: true });
+    }, { threshold: 0.5 });
+    observer.observe(bubble);
+  }
+
+  // ---------- Bubble equalizer ----------
+
+  const equalizer = (function () {
+    // The Figma shape as 12 bars around the centre: [angle, side offset, width, reach].
+    // The fifth bar is 4 units wider than in Figma, to hide a hairline next to the fourth.
+    const BARS = [
+      [0, -79.3, 122, 307.7], [16.5, -28.3, 134.8, 309.5], [56.93, -73.1, 122.8, 321.8],
+      [90, -92.4, 100.5, 308.4], [90, 4.1, 90.1, 303.6], [131.91, -82.9, 125.4, 308.9],
+      [166.68, -101.5, 186.9, 296], [-164.88, -29.4, 91.7, 310.2], [-122.62, -112.2, 213.1, 288.9],
+      [-82.41, -65.5, 144.8, 302.4], [-43.67, -79, 72.8, 301.4], [-41.42, -13.4, 108.5, 299.4],
+    ];
+    // Neighbouring bars get distant frequencies, so the shape does not lean to one side.
+    const BAND_OF_BAR = [0, 6, 2, 9, 4, 11, 1, 7, 3, 10, 5, 8];
+    const RETRACT = 95; // how far a silent bar pulls in, in Figma pixels
+    const OVERSHOOT = 26; // how far a loud bar goes past the Figma shape
+    const TAIL = 60; // hidden length past the centre, so a moved bar leaves no gap
+    const MIN_HZ = 100;
+    const MAX_HZ = 6000;
+
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('viewBox', '0 0 616.734 615.438');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const bars = BARS.map(([angle, side, width, reach]) => {
+      const group = document.createElementNS(svgNs, 'g');
+      group.setAttribute('transform', 'translate(308.367 307.719) rotate(' + angle + ')');
+      const rect = document.createElementNS(svgNs, 'rect');
+      rect.setAttribute('x', side);
+      rect.setAttribute('y', -reach);
+      rect.setAttribute('width', width);
+      rect.setAttribute('height', reach + TAIL);
+      group.appendChild(rect);
+      svg.appendChild(group);
+      return { rect, shift: 0 };
+    });
+    bubbleShape.replaceChildren(svg);
+
+    let context = null;
+    let analyser = null;
+    let source = null;
+    let spectrum = null;
+    let frame = 0;
+
+    function connect(micStream) {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return;
+      try {
+        context = context || new Context();
+        analyser = context.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.6;
+        spectrum = new Uint8Array(analyser.frequencyBinCount);
+        source = context.createMediaStreamSource(micStream);
+        source.connect(analyser);
+        resume();
+      } catch (error) {
+        // The recording itself does not depend on the visualisation.
+        console.warn(TAG, 'Equalizer is off:', error);
+        disconnect();
+      }
+    }
+
+    function resume() {
+      if (context && context.state !== 'running') context.resume().catch(() => {});
+    }
+
+    function disconnect() {
+      if (source) source.disconnect();
+      source = null;
+      analyser = null;
+      if (context && context.state === 'running') context.suspend().catch(() => {});
+    }
+
+    // One value from 0 to 1 for every bar.
+    function readMic() {
+      if (!analyser) return null;
+      analyser.getByteFrequencyData(spectrum);
+      const hzPerBin = context.sampleRate / analyser.fftSize;
+      const ratio = MAX_HZ / MIN_HZ;
+      return BAND_OF_BAR.map((band) => {
+        const from = Math.floor((MIN_HZ * Math.pow(ratio, band / BARS.length)) / hzPerBin);
+        const to = Math.max(from + 1, Math.floor((MIN_HZ * Math.pow(ratio, (band + 1) / BARS.length)) / hzPerBin));
+        let peak = 0;
+        for (let bin = from; bin < to; bin += 1) peak = Math.max(peak, spectrum[bin]);
+        // High frequencies are quieter in speech, so lift them.
+        const level = (peak / 255 - 0.3) * (1.35 + band * 0.07);
+        return Math.min(1, Math.max(0, level));
+      });
+    }
+
+    function targetShift(index, levels, now) {
+      if (levels) return -RETRACT + (levels[index] || 0) * (RETRACT + OVERSHOOT);
+      if (state === 'sent' || state === 'stopping') return -RETRACT;
+      const breathing = (state === 'idle' || state === 'ready') && !reducedMotion.matches;
+      return breathing ? -7 + 7 * Math.sin(now / 900 + index * 2.1) : 0;
+    }
+
+    function draw(now) {
+      frame = 0;
+      let levels = null;
+      if (state === 'recording') levels = recordFrame(readMic());
+      else if (recording && !audio.paused) levels = frameAt(audio.currentTime);
+
+      let moving = false;
+      bars.forEach((bar, index) => {
+        const target = targetShift(index, levels, now);
+        const speed = target > bar.shift ? 0.45 : 0.16; // jump out, settle slowly
+        bar.shift += (target - bar.shift) * (reducedMotion.matches ? 0.08 : speed);
+        if (Math.abs(target - bar.shift) > 0.2) moving = true;
+        bar.rect.setAttribute('transform', 'translate(0 ' + (-bar.shift).toFixed(2) + ')');
+      });
+
+      if (state === 'recording') updateRecordingTime();
+      if (!audio.paused) updateProgress();
+
+      const breathing = (state === 'idle' || state === 'ready') && !reducedMotion.matches && onScreen;
+      if (moving || breathing || state === 'recording' || !audio.paused) wake();
+    }
+
+    function wake() {
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+
+    let onScreen = true;
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        onScreen = entries[entries.length - 1].isIntersecting;
+        if (onScreen) wake();
+      }).observe(bubble);
+    }
+
+    return { connect, disconnect, resume, wake };
+  })();
+
+  // Levels are kept with their time: they draw the waveform and replay the bubble.
+  function recordFrame(levels) {
+    if (!levels || !take) return levels;
+    const seconds = (performance.now() - take.startedAt) / 1000;
+    const last = take.frames[take.frames.length - 1];
+    if (!last || seconds - last.seconds >= 0.05) take.frames.push({ seconds, levels });
+    return levels;
+  }
+
+  function frameAt(seconds) {
+    const frames = recording.frames;
+    let low = 0;
+    let high = frames.length - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (frames[middle].seconds <= seconds) low = middle;
+      else high = middle - 1;
+    }
+    return frames.length ? frames[low].levels : null;
+  }
+
+  // ---------- Microphone ----------
+
+  let micPermission = '';
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'microphone' }).then((result) => {
+      micPermission = result.state;
+      result.onchange = () => { micPermission = result.state; };
+    }).catch(() => {}); // some browsers do not know this permission name
+  }
+
+  const canRecord = Boolean(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+  function releaseMic() {
+    clearTimeout(readyTimer);
+    equalizer.disconnect();
+    if (stream) stream.getTracks().forEach((track) => track.stop());
+    stream = null;
+  }
+
+  function micErrorMessage(error) {
+    if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
+      return 'The microphone is blocked. Allow it in your browser settings, then try again.';
+    }
+    if (error.name === 'NotFoundError') return 'No microphone found. Connect one and try again.';
+    if (error.name === 'NotReadableError') return 'Another app is using the microphone. Close it and try again.';
+    return 'The microphone did not start. Try again.';
+  }
+
+  // Returns true when the press that asked for the mic may start recording at once.
+  async function openMic() {
+    const askedAt = performance.now();
+    const alreadyAllowed = micPermission === 'granted';
+    setState('requesting');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (error) {
+      console.warn(TAG, error.name, error.message);
+      setState('idle', micErrorMessage(error), 'error');
+      return false;
+    }
+    return alreadyAllowed || performance.now() - askedAt < PROMPT_MS;
+  }
+
+  function waitForPress() {
+    setState('ready', 'The microphone is on. Hold the bubble and speak.');
+    readyTimer = setTimeout(() => {
+      releaseMic();
+      setState('idle');
+    }, READY_MS);
+  }
+
+  // ---------- Recording ----------
+
+  async function begin(currentPress) {
+    if (state !== 'idle' && state !== 'ready') return;
+    forgetDeleted();
+    clearTimeout(readyTimer);
+
+    if (!stream) {
+      const mayStart = await openMic();
+      if (!stream) return;
+      const releasedLate = !currentPress.held && currentPress.duration >= TAP_MS;
+      if (!mayStart || releasedLate) {
+        waitForPress();
+        return;
+      }
+    }
+    startRecorder(!currentPress.held);
+  }
+
+  function startRecorder(handsFree) {
+    const mimeType = MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+    let recorder;
+    try {
+      recorder = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 64000 } : undefined);
+      recorder.start(1000);
+    } catch (error) {
+      console.warn(TAG, error);
+      releaseMic();
+      setState('idle', 'Recording did not start. Try again.', 'error');
+      return;
+    }
+
+    const currentTake = { recorder, chunks: [], frames: [], startedAt: performance.now(), handsFree, notice: '', wakeLock: null };
+    take = currentTake;
+    recorder.ondataavailable = (event) => { if (event.data && event.data.size) currentTake.chunks.push(event.data); };
+    recorder.onerror = () => stopRecording(INTERRUPTED, 'error');
+    recorder.onstop = () => finishRecording(currentTake);
+    stream.getAudioTracks()[0].onended = () => stopRecording(INTERRUPTED, 'error');
+    currentTake.limitTimer = setTimeout(() => {
+      stopRecording('That is the ' + formatTime(maxSeconds) + ' limit. Check your message and send it.');
+    }, maxSeconds * 1000);
+    keepScreenOn(currentTake);
+
+    equalizer.connect(stream);
+    setState('recording', handsFree ? 'Recording. Tap the bubble to stop.' : 'Recording. Release to stop.', 'quiet');
+  }
+
+  // An iPhone that locks itself would end a hands-free recording.
+  async function keepScreenOn(currentTake) {
+    if (!navigator.wakeLock) return;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (take === currentTake) currentTake.wakeLock = lock;
+      else lock.release();
+    } catch (error) {
+      // Not essential: refused in low power mode.
+    }
+  }
+
+  function goHandsFree() {
+    take.handsFree = true;
+    updateLabel();
+    status.textContent = 'Recording. Tap the bubble to stop.';
+  }
+
+  function updateRecordingTime() {
+    const elapsed = (performance.now() - take.startedAt) / 1000;
+    const left = maxSeconds - elapsed;
+    const text = left <= COUNTDOWN_SECONDS ? formatTime(Math.ceil(left)) + ' left' : formatTime(elapsed);
+    if (time.textContent !== text) time.textContent = text;
+  }
+
+  function stopRecording(notice, noticeKind) {
+    if (state !== 'recording') return;
+    clearTimeout(take.limitTimer);
+    take.notice = notice || '';
+    take.noticeKind = noticeKind;
+    take.seconds = Math.min(maxSeconds, (performance.now() - take.startedAt) / 1000);
+    setState('stopping');
+    if (take.recorder.state === 'inactive') finishRecording(take);
+    else take.recorder.stop();
+  }
+
+  function finishRecording(currentTake) {
+    if (take !== currentTake) return;
+    // The browser can stop the recorder by itself, before stopRecording runs.
+    if (state === 'recording') {
+      stopRecording(INTERRUPTED, 'error');
+      return;
+    }
+    take = null;
+    if (currentTake.wakeLock) currentTake.wakeLock.release().catch(() => {});
+    releaseMic();
+
+    const type = currentTake.recorder.mimeType || (currentTake.chunks[0] && currentTake.chunks[0].type) || 'audio/webm';
+    const blob = new Blob(currentTake.chunks, { type });
+    if (currentTake.seconds < MIN_SECONDS || !blob.size) {
+      if (blob.size) setState('idle', 'Too short. Hold the bubble a little longer.');
+      else setState('idle', 'Nothing was recorded. Try again.', 'error');
+      return;
+    }
+
+    openReview({
+      id: makeId(),
+      blob,
+      url: URL.createObjectURL(blob),
+      seconds: currentTake.seconds,
+      frames: currentTake.frames,
+    }, currentTake.notice || 'Listen to your message, then send it below.', currentTake.noticeKind);
+    emit('recorded', { type: blob.type, size: blob.size, seconds: currentTake.seconds });
+  }
+
+  function makeId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+  }
+
+  // ---------- Player ----------
+
+  const audio = new Audio();
+  audio.preload = 'auto';
+  let findingDuration = false;
+
+  audio.addEventListener('loadedmetadata', () => {
+    if (Number.isFinite(audio.duration)) return;
+    // Recorded files often carry no duration; jumping to the end makes the browser find it.
+    findingDuration = true;
+    audio.currentTime = 1e7;
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (findingDuration) {
+      findingDuration = false;
+      audio.currentTime = 0;
+      return;
+    }
+    if (audio.paused) updateProgress();
+  });
+  audio.addEventListener('ended', () => {
+    if (!findingDuration) audio.currentTime = 0;
+  });
+  ['play', 'pause', 'ended'].forEach((name) => audio.addEventListener(name, () => {
+    updateLabel();
+    equalizer.wake();
+  }));
+
+  function togglePlayback() {
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    audio.play().catch((error) => {
+      if (error.name === 'AbortError') return;
+      console.warn(TAG, error);
+      const message = 'This browser cannot play the recording, but you can still send it.';
+      status.textContent = message;
+      showToast(message, { sticky: true });
+    });
+  }
+
+  function openReview(nextRecording, message, kind) {
+    recording = nextRecording;
+    audio.src = recording.url;
+    durationText.textContent = formatTime(recording.seconds);
+    seek.max = recording.seconds.toFixed(2);
+    setState('review', message, kind);
+    drawWave(); // needs the panel visible to know its width
+    updateProgress(0);
+  }
+
+  function drawWave() {
+    const barCount = Math.min(maxWaveBars, Math.max(1, Math.floor(wave.clientWidth / MIN_WAVE_STEP)));
+    const loudness = (levels) => levels.reduce((sum, level) => sum + level, 0) / levels.length;
+    const secondsPerBar = recording.seconds / barCount;
+    const peaks = Array.from({ length: barCount }, (_, index) => {
+      const from = index * secondsPerBar;
+      const inside = recording.frames.filter((item) => item.seconds >= from && item.seconds < from + secondsPerBar);
+      if (inside.length) return Math.max(...inside.map((item) => loudness(item.levels)));
+      // A short recording has fewer measurements than bars.
+      const nearest = frameAt(from);
+      return nearest ? loudness(nearest) : 0;
+    });
+    const loudest = Math.max(0.05, ...peaks);
+    wave.replaceChildren(...peaks.map((peak) => {
+      const bar = document.createElement('span');
+      bar.className = 'voice__wave-bar';
+      bar.style.setProperty('--voice-level', (peak / loudest).toFixed(3));
+      return bar;
+    }));
+  }
+
+  function updateProgress(forcedSeconds) {
+    if (!recording || findingDuration) return;
+    const seconds = Math.min(recording.seconds, forcedSeconds === undefined ? audio.currentTime : forcedSeconds);
+    const playedBars = Math.round((seconds / recording.seconds) * wave.children.length);
+    Array.from(wave.children).forEach((bar, index) => {
+      bar.classList.toggle('is-played', index < playedBars);
+    });
+    seek.value = seconds;
+    seek.setAttribute('aria-valuetext', formatTime(seconds) + ' of ' + formatTime(recording.seconds));
+    currentTimeText.textContent = formatTime(seconds);
+  }
+
+  function closePlayer() {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    findingDuration = false;
+  }
+
+  // ---------- Delete and undo ----------
+
+  function forgetDeleted() {
+    if (deleted) URL.revokeObjectURL(deleted.url);
+    deleted = null;
+  }
+
+  function deleteRecording() {
+    if (state !== 'review') return;
+    const removed = recording;
+    closePlayer();
+    recording = null;
+    setState('idle');
+    deleted = removed;
+    status.textContent = 'Recording deleted.';
+    showToast('Recording deleted.', { duration: UNDO_MS, undo: true });
+    bubble.focus({ preventScroll: true });
+  }
+
+  function undoDelete() {
+    if (state !== 'idle' || !deleted) return;
+    const restored = deleted;
+    deleted = null;
+    openReview(restored, 'Your recording is back.');
+    bubble.focus({ preventScroll: true });
+  }
+
+  // ---------- Sending ----------
+
+  // A light check for typos; the server decides.
+  function isContact(value) {
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+    const isTelegram = /^(?:(?:https?:\/\/)?(?:t|telegram)\.me\/|@)?[a-z]\w{4,31}\/?$/i.test(value);
+    const isPhone = /^\+?[\d\s()-]+$/.test(value) && /^\d{9,15}$/.test(value.replace(/\D/g, ''));
+    return isEmail || isTelegram || isPhone;
+  }
+
+  function showContactError(message) {
+    contactError.textContent = message;
+    contactError.hidden = !message;
+    contactInput.setAttribute('aria-invalid', message ? 'true' : 'false');
+  }
+
+  function sendErrorMessage(code, httpStatus) {
+    if (httpStatus === 429) return 'Too many messages in a row. Wait a minute and try again.';
+    if (code === 'too_large') return 'The recording is too large. Record a shorter one.';
+    if (code === 'invalid_audio') return 'The recording is damaged. Record it again.';
+    return 'The message was not sent. Your recording is still here, so try again.';
+  }
+
+  async function send() {
+    if (state !== 'review') return;
+    const contact = contactInput.value.trim();
+    if (!isContact(contact)) {
+      showContactError(CONTACT_MESSAGE);
+      contactInput.focus();
+      return;
+    }
+    showContactError('');
+    audio.pause();
+    contactInput.blur(); // closes the phone keyboard, which would cover the toast
+    setState('sending', 'Sending your message.', 'quiet');
+
+    const body = new FormData();
+    body.append('audio', recording.blob, 'voice-message');
+    body.append('contact', contact);
+    body.append('duration', recording.seconds.toFixed(1));
+    body.append('id', recording.id);
+    body.append('website', honeypot ? honeypot.value : '');
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
+    let response = null;
+    let result = {};
+    try {
+      response = await fetch(endpoint, { method: 'POST', body, signal: controller.signal });
+      result = await response.json();
+    } catch (error) {
+      console.warn(TAG, error);
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (response && response.ok && result.ok) {
+      closePlayer();
+      URL.revokeObjectURL(recording.url);
+      recording = null;
+      setState('sent', 'Message sent. We will reply to ' + contact + '.');
+      againButton.focus({ preventScroll: true });
+      emit('sent', { emailed: result.emailed });
+      return;
+    }
+
+    if (result.error === 'invalid_contact') {
+      setState('review');
+      showContactError(CONTACT_MESSAGE);
+      contactInput.focus();
+      return;
+    }
+    setState('review', sendErrorMessage(result.error, response && response.status), 'error');
+    sendButton.focus({ preventScroll: true });
+    emit('senderror', { error: result.error || 'network', status: response ? response.status : 0 });
+  }
+
+  // ---------- Events ----------
+
+  bubble.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    press = { at: performance.now(), held: true, duration: 0, state };
+    if (state !== 'idle' && state !== 'ready') return;
+    bubble.setPointerCapture(event.pointerId);
+    begin(press);
+  });
+
+  function endPress(event) {
+    if (!press || !press.held) return;
+    press.held = false;
+    press.duration = performance.now() - press.at;
+    equalizer.resume(); // a touch counts as a user gesture only when it ends
+    if (state !== 'recording') return;
+
+    if (take.handsFree) {
+      if (event.type === 'pointerup') stopRecording();
+    } else if (press.duration < TAP_MS || event.type === 'pointercancel') {
+      goHandsFree();
+    } else {
+      stopRecording();
+    }
+  }
+  bubble.addEventListener('pointerup', endPress);
+  bubble.addEventListener('pointercancel', endPress);
+
+  bubble.addEventListener('click', (event) => {
+    const fromPointer = event.detail > 0;
+    // The click that ends a recording must not also start playback.
+    if (fromPointer && (!press || (press.state !== 'review' && press.state !== 'sending'))) return;
+    if (state === 'review' || state === 'sending') togglePlayback();
+    else if (state === 'recording') stopRecording();
+    else begin({ held: false, duration: 0 }); // keyboard and screen readers record hands-free
+  });
+  bubble.addEventListener('keydown', (event) => {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+  });
+  bubble.addEventListener('contextmenu', (event) => event.preventDefault());
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (state === 'ready') {
+      releaseMic();
+      setState('idle');
+    }
+    stopRecording('Recording stopped because the page was hidden. Check it before sending.', 'error');
+  });
+
+  if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', equalizer.wake);
+
+  seek.addEventListener('input', () => {
+    if (!recording) return;
+    audio.currentTime = Number(seek.value);
+    updateProgress(Number(seek.value));
+  });
+
+  review.addEventListener('submit', (event) => {
+    event.preventDefault();
+    event.stopPropagation(); // keep Webflow's own form handler away
+    send();
+  });
+  contactInput.addEventListener('input', () => showContactError(''));
+  deleteButton.addEventListener('click', deleteRecording);
+  undoButton.addEventListener('click', undoDelete);
+  againButton.addEventListener('click', () => {
+    setState('idle');
+    bubble.focus({ preventScroll: true });
+  });
+
+  toast.hidden = true;
+  showContactError('');
+  if (canRecord) {
+    setState('idle');
+  } else {
+    setState('unsupported');
+    showWhenSeen('This browser cannot record audio. Open the page in Safari or Chrome.');
+  }
+})();
