@@ -12,6 +12,28 @@ const RAISE_GAP = 4; // px between the current time and the buttons before it mo
 const DROPBOX_HOSTS = ['dropbox.com', 'www.dropbox.com'];
 const DROPBOX_DIRECT_HOST = 'dl.dropboxusercontent.com';
 
+// Played on test hosts when data-video-src is empty, so the player can be tested before the real video exists.
+// Big Buck Bunny (c) Blender Foundation, CC BY 3.0. 9:56, H.264 Constrained Baseline + AAC, 640x360, 62 MB; Internet
+// Archive serves it as video/mp4 with range requests, so only the watched part is downloaded.
+export const TEST_VIDEO_URL = 'https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4';
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+// Whole-name matches only: Webflow staging (<site>.webflow.io) and this project's Netlify deploy previews and
+// branch deploys (deploy-preview-<n>--otse-design.netlify.app, <branch>--otse-design.netlify.app).
+const TEST_HOST_PATTERNS = [
+  /^[a-z0-9-]+\.webflow\.io$/,
+  /^[a-z0-9-]+--otse-design\.netlify\.app$/,
+];
+
+// True where an empty data-video-src may fall back to TEST_VIDEO_URL. Never true for otse.design or other hosts.
+export function isTestHost(hostname) {
+  const host = String(hostname ?? '').toLowerCase();
+  if (LOCAL_HOSTS.includes(host)) return true;
+  return TEST_HOST_PATTERNS.some((pattern) => pattern.test(host));
+}
+
+let testVideoLogged = false;
+
 // Turns what the owner pastes into data-video-src into a URL the <video> can stream.
 // Returns null for anything that must not be requested: empty, not https, a Dropbox folder.
 export function normalizeVideoUrl(value) {
@@ -106,7 +128,13 @@ function setupPlayer(root) {
 
   const poster = root.querySelector('[data-video-poster]');
   const rawSource = root.dataset.videoSrc || '';
-  const source = normalizeVideoUrl(rawSource);
+  // Only an empty link falls back to the test video; a wrong link stays disabled so the mistake is visible.
+  const useTestVideo = !rawSource.trim() && isTestHost(window.location.hostname);
+  const source = useTestVideo ? TEST_VIDEO_URL : normalizeVideoUrl(rawSource);
+  if (useTestVideo && !testVideoLogged) {
+    testVideoLogged = true;
+    console.info(TAG, 'Test video: no link in data-video-src, playing', TEST_VIDEO_URL, '(test hosts only).');
+  }
 
   let lastWarning = '';
   const warn = (message, detail) => {
@@ -154,7 +182,7 @@ function setupPlayer(root) {
     'aria-valuemin': '0', 'aria-valuemax': '0', 'aria-valuenow': '0', 'aria-valuetext': '0:00 of 0:00',
   });
   const barsIdle = createElement('div', 'video-player__bars', { 'aria-hidden': 'true' });
-  const barsPlayed = createElement('div', 'video-player__bars is-played', { 'aria-hidden': 'true' });
+  const barsPlayed = createElement('div', 'video-player__bars mod--played', { 'aria-hidden': 'true' });
   const playhead = createElement('span', 'video-player__playhead', { 'aria-hidden': 'true' });
   const durationText = createElement('span', 'video-player__duration', { 'aria-hidden': 'true' });
   durationText.textContent = '0:00';
@@ -167,7 +195,7 @@ function setupPlayer(root) {
   if (poster) screen.append(poster);
   screen.append(video, overlay);
   root.append(screen, bar, status);
-  root.classList.add('is-ready');
+  root.classList.add('mod--ready');
 
   // ---------- Waveform ----------
   let drawnBars = 0;
@@ -197,7 +225,7 @@ function setupPlayer(root) {
 
   // ---------- Disabled state: no source, nothing is requested ----------
   function disable() {
-    root.classList.add('is-disabled');
+    root.classList.add('mod--disabled');
     [playButton, volumeDown, volumeUp, muteButton, fullButton].forEach((button) => { button.disabled = true; });
     track.setAttribute('aria-disabled', 'true');
     track.setAttribute('tabindex', '-1');
@@ -263,7 +291,7 @@ function setupPlayer(root) {
     if (!chipWidth) chipWidth = currentTime.offsetWidth; // the text changes once a second
     const left = Math.min(Math.max(0, layout.trackLeft + progress * layout.trackWidth), layout.rowWidth - chipWidth);
     currentTime.style.setProperty('--video-player-time-x', left.toFixed(1) + 'px');
-    currentTime.classList.toggle('is-raised', left + chipWidth + RAISE_GAP > layout.actionsLeft);
+    currentTime.classList.toggle('mod--raised', left + chipWidth + RAISE_GAP > layout.actionsLeft);
   }
 
   function loop() {
@@ -279,7 +307,7 @@ function setupPlayer(root) {
   function syncPlayState() {
     const playing = !video.paused && !video.ended;
     playButton.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-    root.classList.toggle('is-playing', playing);
+    root.classList.toggle('mod--playing', playing);
   }
 
   function play() {
@@ -312,7 +340,7 @@ function setupPlayer(root) {
     startLoop();
   });
   // The poster stays until the first frame is on screen.
-  video.addEventListener('playing', () => root.classList.add('is-started'));
+  video.addEventListener('playing', () => root.classList.add('mod--started'));
   video.addEventListener('pause', () => { syncPlayState(); render(); });
   video.addEventListener('ended', () => { syncPlayState(); render(); });
   video.addEventListener('loadedmetadata', updateDuration);
@@ -320,8 +348,8 @@ function setupPlayer(root) {
   video.addEventListener('timeupdate', () => { if (video.paused) render(); });
   video.addEventListener('error', () => {
     const error = video.error;
-    root.classList.add('is-error');
-    root.classList.remove('is-playing');
+    root.classList.add('mod--error');
+    root.classList.remove('mod--playing');
     playButton.setAttribute('aria-label', 'Play');
     warn('The video could not be loaded or played' + (error ? ' (code ' + error.code + ')' : '') + ':', source);
   });
@@ -356,7 +384,7 @@ function setupPlayer(root) {
     if (!duration || event.button > 0) return;
     dragPointer = event.pointerId;
     try { track.setPointerCapture(event.pointerId); } catch { /* the pointer is already gone */ }
-    root.classList.add('is-seeking');
+    root.classList.add('mod--seeking');
     dragSeconds = secondsAt(event.clientX);
     lastShownSecond = -1;
     render();
@@ -372,7 +400,7 @@ function setupPlayer(root) {
   const endDrag = (event, commit) => {
     if (event.pointerId !== dragPointer) return;
     dragPointer = null;
-    root.classList.remove('is-seeking');
+    root.classList.remove('mod--seeking');
     const target = dragSeconds;
     dragSeconds = null;
     if (commit && target !== null) seekTo(target);
@@ -408,7 +436,7 @@ function setupPlayer(root) {
     volumeDown.setAttribute('aria-disabled', String(level <= 0));
     volumeUp.setAttribute('aria-disabled', String(level >= 1));
     muteButton.setAttribute('aria-pressed', String(video.muted));
-    root.classList.toggle('is-muted', video.muted || level <= 0);
+    root.classList.toggle('mod--muted', video.muted || level <= 0);
   }
 
   function stepVolume(direction) {
@@ -434,7 +462,7 @@ function setupPlayer(root) {
 
   function syncFullscreen() {
     const isFull = fullscreenElement() === root;
-    root.classList.toggle('is-fullscreen', isFull);
+    root.classList.toggle('mod--fullscreen', isFull);
     fullLabel.textContent = isFull ? 'Exit full' : 'Open full';
     requestAnimationFrame(() => {
       layout = null;

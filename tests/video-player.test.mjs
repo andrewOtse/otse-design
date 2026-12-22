@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeVideoUrl, formatTime, waveHeights } from '../video-player.js';
+import { normalizeVideoUrl, formatTime, waveHeights, isTestHost, TEST_VIDEO_URL } from '../video-player.js';
 
 test('normalizeVideoUrl: direct https links stay as they are', () => {
   assert.equal(normalizeVideoUrl('https://cdn.example.com/video/clip.mp4'), 'https://cdn.example.com/video/clip.mp4');
@@ -72,4 +72,25 @@ test('waveHeights: stable, in range, depends on the seed', () => {
   assert.deepEqual(first, waveHeights(300, 'https://example.com/a.mp4'));
   assert.notDeepEqual(first, waveHeights(300, 'https://example.com/b.mp4'));
   assert.ok(first.every((height) => height >= 0.1 && height <= 1));
+});
+
+test('isTestHost: staging, this project\'s Netlify previews and branch deploys, localhost', () => {
+  for (const host of ['otse-design.webflow.io', 'OTSE-DESIGN.WEBFLOW.IO', 'deploy-preview-4--otse-design.netlify.app',
+    'updates-2-0--otse-design.netlify.app', 'localhost', '127.0.0.1', '[::1]']) {
+    assert.equal(isTestHost(host), true, host);
+  }
+});
+
+test('isTestHost: production and look-alike hosts are not test hosts', () => {
+  for (const host of [undefined, null, '', 'otse.design', 'www.otse.design', 'otse-design.netlify.app',
+    'otsedesign.netlify.app', 'deploy-preview-4--otsedesign.netlify.app', 'evilwebflow.io', 'webflow.io',
+    'a.b.webflow.io', 'otse-design.webflow.io.evil.com', 'otse-design.netlify.app.evil.com',
+    'deploy-preview-4--otse-design.netlify.app.evil.com', 'evil.com/otse-design.webflow.io', 'x--otse-design.netlify.app:8888',
+    'localhost.evil.com', '127.0.0.1.nip.io', 'otse-design.webflow.io.', ' localhost']) {
+    assert.equal(isTestHost(host), false, String(host));
+  }
+});
+
+test('TEST_VIDEO_URL is a direct https link the player accepts', () => {
+  assert.equal(normalizeVideoUrl(TEST_VIDEO_URL), TEST_VIDEO_URL);
 });

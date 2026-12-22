@@ -1,32 +1,24 @@
 /* Otse.design: Magazine section on Home. Loaded by custom.css (@import "magazine.css").
-   Layout, type and colours are set in the Webflow Designer on the magazine* classes at every breakpoint
-   (combo classes for the per-card differences: magazine__card--*, magazine__media--*, magazine__meta--video,
-   magazine__texts--essay / --video, and magazine__player on the player root). This file keeps only what the
-   Style panel cannot express. Figma: desktop 7423:354, mobile 7481:755-803 and 7540:395. */
+   Layout, type, colours and the SVGs (native Webflow svg/path elements) are set in the Webflow Designer on the
+   magazine* classes and their mod--* combo classes at every breakpoint. This file keeps only what the Style panel
+   cannot express. Figma: desktop 7423:354, mobile 7481:755-803 and 7540:395. */
 
-/* The SVGs live inside HTML Embeds, so they have no class the Style panel can reach. Inline SVG is
-   display: inline by default and would leave a line-height gap under the logo, barcode and arrows. */
-.magazine__logo svg,
-.magazine__barcode svg,
-.magazine__arrow svg {
+/* The barcode is an HTML Embed, so its <svg> has no class the Style panel can reach. Inline SVG is
+   display: inline by default and would leave a line-height gap under it. */
+.magazine__barcode svg {
   display: block;
 }
 
-/* SVG stroke on a path inside the logo embed: the Style panel has no stroke property and cannot target
-   elements inside an embed. The letters stay white (fill = currentColor), the outline is black. */
-.magazine__logo-outline {
-  stroke: var(--black, #000);
-}
-
 /* State set by video-player.js: with a playable source the player adds its 47 px control bar under the video,
-   so the gap to the texts shrinks by the same amount and the page does not move when the player becomes ready.
-   The Style panel cannot style one element by the JS state classes of its sibling. */
-.magazine__player.is-ready:not(.is-disabled) + .magazine__texts {
+   so the gap to the texts (sibling in .magazine__card_main) shrinks by about the same amount and the page does not
+   move when the player becomes ready. The Style panel cannot style one element by the JS state classes of its
+   sibling. At <=767 the Designer gap is already 0.7rem, so the value only has to undo the desktop rule. */
+.video-player.mod--magazine.mod--ready:not(.mod--disabled) + .magazine__texts {
   margin-top: 1.625rem;
 }
 
 @media screen and (max-width: 767px) {
-  .magazine__player.is-ready:not(.is-disabled) + .magazine__texts {
+  .video-player.mod--magazine.mod--ready:not(.mod--disabled) + .magazine__texts {
     margin-top: 0.7rem;
   }
 }

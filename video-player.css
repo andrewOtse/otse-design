@@ -4,8 +4,10 @@
    The two classes that exist in the Webflow markup are styled in the Designer, not here:
    .video-player (position: relative, colour --black, type 1.375/1.625rem, 1/1.25rem at <=767, 0.875/1.125rem
    at <=479) and .video-player__poster (block, width 100%, height auto, aspect-ratio 16 / 9, object-fit cover),
-   so the Designer shows a sized placeholder before the script runs. The width of the player comes from a combo
-   class of the section that uses it (e.g. magazine__player). This file styles what the script creates. */
+   so the Designer shows a sized placeholder before the script runs. The width of the player comes from the section
+   layout and a combo class on the player root (e.g. video-player mod--magazine). This file styles what the script creates; the state
+   classes the script toggles are mod--ready, mod--disabled, mod--playing, mod--started, mod--seeking, mod--muted,
+   mod--error, mod--fullscreen (root), mod--raised (current time) and mod--played (played waveform layer). */
 
 /* Module settings read by the rules below (all for elements the script creates). Kept here, not in the Designer,
    so every copy of the player gets the same defaults and the tablet block can raise them with max(..., px). */
@@ -76,7 +78,7 @@
   transition: opacity 0.2s ease, visibility 0.2s;
 }
 
-.video-player.is-started .video-player__poster {
+.video-player.mod--started .video-player__poster {
   opacity: 0;
   visibility: hidden;
 }
@@ -112,7 +114,7 @@
 }
 
 /* Near the right end the time would cover the buttons, so it moves up a row. */
-.video-player__current.is-raised {
+.video-player__current.mod--raised {
   transform: translate(var(--video-player-time-x, 0px), calc(-100% - 0.25rem));
 }
 
@@ -192,7 +194,7 @@
   clip-path: polygon(10% 0, 100% 50%, 10% 100%);
 }
 
-.video-player.is-playing .video-player__play-icon {
+.video-player.mod--playing .video-player__play-icon {
   background: linear-gradient(to right, var(--black, #000) 0 22.3%, transparent 22.3% 77.7%, var(--black, #000) 77.7%);
   clip-path: none;
 }
@@ -227,7 +229,7 @@
   pointer-events: none;
 }
 
-.video-player__bars.is-played {
+.video-player__bars.mod--played {
   color: var(--video-player-bar-played);
   clip-path: inset(0 calc((1 - var(--video-player-progress, 0)) * 100%) 0 0);
 }
@@ -270,13 +272,13 @@
 }
 
 /* ---------- States ---------- */
-.video-player.is-disabled .video-player__screen,
-.video-player.is-disabled .video-player__track {
+.video-player.mod--disabled .video-player__screen,
+.video-player.mod--disabled .video-player__track {
   cursor: default;
 }
 
-.video-player.is-disabled .video-player__overlay,
-.video-player.is-disabled .video-player__bar {
+.video-player.mod--disabled .video-player__overlay,
+.video-player.mod--disabled .video-player__bar {
   opacity: 0.5;
 }
 
@@ -308,14 +310,14 @@
   background: var(--black, #000);
 }
 
-.video-player.is-fullscreen .video-player__screen {
+.video-player.mod--fullscreen .video-player__screen {
   flex: 1 1 auto;
   min-height: 0;
   aspect-ratio: auto;
 }
 
-.video-player.is-fullscreen .video-player__video,
-.video-player.is-fullscreen .video-player__poster {
+.video-player.mod--fullscreen .video-player__video,
+.video-player.mod--fullscreen .video-player__poster {
   object-fit: contain;
 }
 
