@@ -156,3 +156,25 @@
     console.warn('[voice-recorder] Could not load the module:', error);
   });
 })();
+
+// Video player. The module lives next to this file; see README.md ("Відеоплеєр").
+(function () {
+  if (!document.querySelector('[data-video-player]')) return;
+
+  const scriptUrl = (document.currentScript && document.currentScript.src) || 'https://otse-design.netlify.app/custom.js';
+
+  import(new URL('video-player.js', scriptUrl).href).catch(function (error) {
+    console.warn('[video-player] Could not load the module:', error);
+  });
+})();
+
+// Magazine section on Home.
+(function () {
+  if (!document.querySelector('[data-magazine]')) return;
+
+  const scriptUrl = (document.currentScript && document.currentScript.src) || 'https://otse-design.netlify.app/custom.js';
+
+  import(new URL('magazine.js', scriptUrl).href).catch(function (error) {
+    console.warn('[magazine] Could not load the module:', error);
+  });
+})();

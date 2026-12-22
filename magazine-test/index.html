@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Magazine section test</title>
+<style>
+  /* Stand-in for the Webflow page: same variables, resets and fluid root size as the live site. */
+  :root { --black: #000; --white: white; --grey: #908f8f; --glight-rey: #d9d9d9; --beige: #bab8b8; --light-grey: #f0efee; }
+  html { font-size: 1rem; }
+  @media screen and (min-width: 992px) and (max-width: 1600px) { html { font-size: 1vw; } }
+  @media screen and (min-width: 768px) and (max-width: 991px) { html { font-size: 1.2vw; } }
+  * { box-sizing: border-box; }
+  *:focus { outline: 0; }
+  body {
+    margin: 0;
+    overflow-x: clip;
+    background: #fff;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  p { margin-top: 0; margin-bottom: 10px; }
+  button { margin: 0; color: inherit; font: inherit; cursor: pointer; }
+  .w-embed svg { display: block; }
+  .test-note { padding: 1rem 0.75rem; font: 12px/1.5 ui-monospace, Menlo, monospace; background: #f3f3f3; }
+</style>
+<link rel="stylesheet" href="webflow.css">
+<link rel="stylesheet" href="/custom.css">
+</head>
+<body>
+
+<p class="test-note">Test page for the Magazine section (Webflow: Home, between Services and the voice block). Markup is the same as in
+Webflow. Two test-only differences: the photo spots use a local placeholder (Webflow uses its default image placeholder),
+and the player root carries a CC0 sample video in data-video-src (in Webflow it stays empty, no hosting chosen yet).</p>
+
+<!-- Magazine section: the same markup as in Webflow (Home, after the Services section). -->
+<section class="section" id="magazine" data-magazine aria-labelledby="magazine-title">
+<div class="container">
+<div class="magazine">
+  <div class="magazine__head">
+    <h2 class="magazine__title" id="magazine-title">MAGAZINE</h2>
+    <div class="magazine__subtitle">OTSEDDCS</div>
+    <a href="#" class="magazine__button magazine__button--all w-inline-block" data-magazine-stub>
+      <div class="magazine__button-text">All stories</div>
+      <div class="magazine__arrow w-embed"><svg viewBox="0 0 10 10" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true" focusable="false"><path d="M1 9L9 1M2.6 1H9V7.4"/></svg></div>
+    </a>
+  </div>
+
+  <div class="magazine__list">
+    <article class="magazine__card magazine__card--interview">
+      <div class="magazine__meta">
+        <div class="magazine__tag">
+          <div class="magazine__num">01</div>
+          <div class="magazine__kind">Interview</div>
+        </div>
+        <div class="magazine__date">29.12.26</div>
+      </div>
+      <div class="magazine__media magazine__media--cover">
+        <img src="placeholder.svg" loading="lazy" alt="Portrait photo for the cover of OTSE DDCS Magazine" class="magazine__img">
+        <div class="magazine__logo w-embed"><svg viewBox="0 0 497.311 322" width="100%" height="100%" fill="currentColor" aria-hidden="true" focusable="false"><path class="magazine__logo-outline" d="M-15.9 216.4C-16.5 215.9 -16.9 214.7 -17 212.8C-17.2 210 -17 208.5 -16.5 208.5C-15.3 208.4 -13.7 208 -11.6 207.4C-9.4 206.9 -7.5 206.1 -5.7 205.3C-3.9 204.3 -2.8 203.4 -2.6 202.7C-2 199.3 -2 193 -2.7 183.6L-8.8 102.3C-9.4 94.2 -10.3 88.7 -11.4 85.6C-11.7 84.7 -13 84 -15 83.3C-17 82.4 -19 81.8 -21.2 81.3C-23.4 80.8 -25.1 80.5 -26.3 80.6C-26.8 80.7 -27.2 79.4 -27.4 76.8C-27.6 74.5 -27.5 73.1 -27.1 72.7C-21.3 72.5 -15.8 72.4 -10.7 72.3C-5.3 72.1 -0.2 71.8 4.6 71.4L42.1 68.6C53.7 67.7 64.3 68.8 73.7 71.8C83.3 74.9 91.6 79.4 98.5 85.3C105.5 91.3 110.9 98.3 114.8 106.4C118.9 114.5 121.3 123.2 122 132.5C123 146.3 120.9 158.9 115.7 170.4C110.5 181.8 102.6 191.1 91.9 198.4C81.2 205.7 68.1 209.9 52.6 211.1C51.1 211.2 49 211.3 46.1 211.4C43.4 211.6 39.9 211.7 35.7 211.9C31.6 211.9 27.7 212 24.3 212.1C20.8 212.2 17.9 212.5 15.5 212.8L-15.9 216.4ZM55.1 198.8C67.2 197.9 76.1 192 81.9 181.2C87.7 170.4 89.9 154.7 88.4 134.2C87.6 123.5 85.3 114.1 81.5 105.9C77.7 97.5 72.6 91 66.4 86.5C60.3 81.9 53 79.9 44.7 80.5L43.6 80.6C31.4 81.5 24.6 83.2 23 85.6C21.3 88.2 20.7 92.8 21.2 99.4L27.5 182.9C28.2 192.2 29.2 197.2 30.6 197.8C33.9 199.4 42 199.8 55.1 198.8ZM140 204.8C139.3 204.2 139 203 138.8 201.2C138.6 198.3 138.8 196.8 139.4 196.8C140.5 196.7 142.1 196.4 144.3 195.8C146.4 195.2 148.4 194.5 150.2 193.6C152 192.6 153 191.7 153.2 191C153.8 187.6 153.8 181.3 153.1 171.9L147 90.6C146.4 82.6 145.5 77 144.4 73.9C144.1 73.1 142.9 72.3 140.8 71.6C138.9 70.7 136.8 70.1 134.6 69.7C132.4 69.1 130.7 68.9 129.6 69C129 69 128.6 67.7 128.4 65.1C128.2 62.8 128.4 61.5 128.8 61C134.5 60.9 140 60.7 145.2 60.6C150.5 60.4 155.6 60.1 160.5 59.7L197.9 56.9C209.6 56 220.1 57.1 229.6 60.2C239.2 63.2 247.4 67.7 254.4 73.7C261.3 79.6 266.8 86.7 270.7 94.7C274.7 102.8 277.1 111.5 277.8 120.8C278.9 134.6 276.8 147.2 271.6 158.7C266.4 170.1 258.4 179.4 247.7 186.7C237 194 223.9 198.2 208.4 199.4C207 199.5 204.8 199.6 201.9 199.7C199.2 199.9 195.7 200.1 191.6 200.2C187.4 200.3 183.6 200.3 180.1 200.4C176.7 200.6 173.7 200.8 171.3 201.1L140 204.8ZM210.9 187.1C223 186.2 231.9 180.3 237.8 169.5C243.6 158.7 245.7 143 244.2 122.5C243.4 111.9 241.1 102.4 237.3 94.2C233.5 85.8 228.5 79.4 222.2 74.8C216.1 70.2 208.9 68.2 200.6 68.8L199.5 68.9C187.3 69.8 180.4 71.5 178.9 73.9C177.2 76.5 176.6 81.1 177.1 87.7L183.3 171.2C184 180.5 185.1 185.5 186.4 186.1C189.7 187.7 197.9 188.1 210.9 187.1ZM363.4 188.7C354 189.4 344.9 188.2 336.3 185.1C327.7 181.9 320 177.4 313.2 171.4C306.4 165.3 300.9 158.1 296.7 149.9C292.4 141.6 290 132.6 289.2 123C288.5 112.8 289.6 103.1 292.5 94C295.4 84.7 299.7 76.4 305.6 69.2C311.5 61.8 318.6 55.9 326.9 51.3C335.4 46.8 344.7 44.2 354.7 43.4C362.6 42.8 370.7 42.8 378.9 43.3C387.2 43.7 395.7 44.6 404.5 46C405.3 46.2 406.6 50.9 408.3 60.2C409.3 65.4 410.1 69.6 410.6 72.6C411.2 75.5 411.2 77.7 410.6 79.1C410 80.3 408.3 81 405.6 81.2L402.1 80.8C401.2 78.2 399.8 75.6 398 72.9C396.2 70.1 393.6 67.2 390 64.2C386.6 61.1 382 58.8 376.1 57.2C370.2 55.5 363.7 54.9 356.7 55.4C331 57.3 319.6 77.5 322.5 116C323.4 127.9 325.9 138.6 330.1 148.1C334.4 157.4 340.1 164.6 347.3 169.7C354.6 174.8 363.1 177 372.7 176.3C383.3 175.5 392.2 170.9 399.4 162.6C401.5 160.1 403 157.4 403.9 154.4C405 151.3 405.7 148.6 406.1 146.3C406.7 143.9 407.2 142.7 407.8 142.7C413.7 142.2 417 142.7 417.7 144.1C417.7 145.1 417.5 147.3 417.1 150.6C416.7 153.8 416.2 157.4 415.5 161.4C414.9 165.2 414.2 168.5 413.4 171.5C412.6 174.3 411.9 175.9 411.2 176.2C395.3 183.3 379.4 187.5 363.4 188.7ZM477.8 180.7C472 181.2 465.7 181.1 458.9 180.6C452.1 180.3 444.6 179.5 436.5 178.2C435.5 175.1 434.4 171.2 433.2 166.5C432.1 161.9 431.1 157.3 430.2 152.9C429.5 148.3 429 145 428.8 142.8C429.1 141.4 430.4 140.6 432.5 140.4C437 140.1 439.3 140.3 439.5 141.2C440.7 145.4 443 149.8 446.3 154.3C449.7 158.7 453.7 162.3 458.2 165.1C462.9 167.9 467.7 169.2 472.5 168.8C486.7 167.7 493.3 159.4 492.1 143.7C491.8 139.6 489.8 135.9 486.3 132.7C482.9 129.5 478.9 126.7 474.4 124.3C470 121.9 466.3 119.8 463.1 118L456.3 114.2C451.2 111.2 446.4 108.2 441.8 105.1C437.2 101.8 433.4 98 430.3 93.6C427.4 89.1 425.7 83.4 425.2 76.7C424.6 69.3 426.3 62.6 430.4 56.4C434.4 50.1 439.7 45.1 446.5 41.1C453.3 37.1 460.5 34.8 468.1 34.3C471.1 34 474.2 34 477.4 34.2C480.7 34.4 483.6 34.6 485.9 34.9C490.3 35.4 494 36 497.1 36.6C500.3 37.1 502.8 37.4 504.7 37.6C505.9 44.6 507 51 507.9 56.8C508.7 62.7 509.4 68.1 509.7 73.1C509.3 74.6 508.3 75.4 506.7 75.5C502.4 75.9 500.1 75.5 499.9 74.5C499 69.7 497 65.1 494.1 60.7C491.2 56.3 487.6 52.7 483.3 50C479.1 47.2 474.4 45.9 469.2 46.3C464.3 46.7 460.3 48.5 457.1 51.8C454 55 452.7 60 453.2 66.6C453.6 72.4 456.6 77.4 462.1 81.5C467.7 85.5 474.9 89.9 483.6 94.6L495.1 100.6C499.3 102.8 503.3 105.2 507.2 108C511 110.6 514.2 114.2 516.8 118.7C519.5 123.1 521.1 129.4 521.7 137.4C522.3 145 520.6 152 516.6 158.3C512.7 164.7 507.3 169.9 500.4 173.8C493.6 177.8 486.1 180.1 477.8 180.7Z" stroke-width="2.62202"/><path d="M193.2 43.2C193.6 48.8 193 53.8 191.4 58.1C189.7 62.4 187.3 65.9 184 68.5C180.7 71 176.8 72.5 172.3 72.8C167.8 73.2 163.7 72.3 160.1 70.2C156.5 68.2 153.5 65.1 151.3 61.1C149 57.1 147.7 52.3 147.3 46.7C146.9 41.1 147.5 36.1 149.1 31.8C150.7 27.5 153.2 24.1 156.5 21.5C159.7 18.9 163.6 17.4 168.1 17.1C172.7 16.8 176.7 17.6 180.3 19.7C184 21.7 186.9 24.8 189.2 28.8C191.4 32.8 192.8 37.6 193.2 43.2ZM189.9 43.5C189.6 38.5 188.4 34.2 186.4 30.6C184.5 27 181.9 24.3 178.8 22.6C175.7 20.8 172.2 20 168.4 20.3C164.6 20.6 161.2 21.8 158.4 24.1C155.6 26.3 153.5 29.3 152.1 33.1C150.7 37 150.2 41.4 150.5 46.4C150.9 51.4 152.1 55.7 154 59.3C156 62.9 158.5 65.6 161.6 67.4C164.7 69.2 168.2 69.9 172.1 69.6C175.9 69.4 179.2 68.1 182.1 65.9C184.9 63.6 187 60.6 188.4 56.8C189.8 52.9 190.3 48.5 189.9 43.5ZM198.4 18.7L198.2 15.6L236.2 12.7L236.4 15.8L219.1 17.1L222.9 68.3L219.6 68.5L215.8 17.4L198.4 18.7ZM278.5 23.2C278 19.9 276.4 17.2 273.8 15.3C271.2 13.4 267.9 12.6 264 12.9C261.4 13.1 259.1 13.8 257.1 14.9C255.1 16 253.6 17.5 252.6 19.2C251.5 21 251.1 23 251.3 25.1C251.4 26.5 251.7 27.8 252.3 28.9C253 29.9 253.8 30.9 254.9 31.7C255.9 32.5 257.2 33.2 258.6 33.7C260 34.3 261.5 34.7 263.2 35.1L269.3 36.4C271.3 36.9 273.3 37.4 275 38.1C276.8 38.8 278.4 39.7 279.8 40.7C281.1 41.7 282.2 42.9 283 44.4C283.9 45.8 284.4 47.5 284.5 49.5C284.7 52.4 284.2 55 282.9 57.3C281.6 59.7 279.6 61.7 277 63.2C274.4 64.7 271.3 65.5 267.6 65.8C264.1 66.1 261 65.7 258.3 64.7C255.6 63.7 253.5 62.2 251.8 60.3C250.2 58.2 249.1 55.9 248.7 53.1L252.1 52.9C252.5 55.1 253.3 57 254.7 58.5C256.1 60.1 257.9 61.2 260 61.9C262.2 62.7 264.6 62.9 267.3 62.7C270.3 62.5 272.8 61.8 274.9 60.7C277.1 59.5 278.7 58 279.8 56.1C281 54.2 281.4 52.1 281.3 49.7C281.1 47.8 280.5 46.2 279.5 44.9C278.5 43.6 277.1 42.5 275.3 41.7C273.5 40.8 271.2 40.1 268.6 39.5L262.1 38.1C257.8 37.1 254.4 35.6 252 33.6C249.6 31.5 248.3 28.8 248 25.5C247.8 22.7 248.4 20.2 249.7 17.9C251 15.6 252.9 13.8 255.3 12.3C257.8 10.9 260.7 10.1 263.9 9.8C267.1 9.6 270 10 272.6 11.1C275.1 12.1 277.2 13.7 278.8 15.8C280.4 17.8 281.4 20.2 281.8 23L278.5 23.2ZM298.7 62.6L294.6 8.4L324.8 6.1L325 9.2L298.1 11.2L299.8 33.7L325.1 31.8L325.3 34.9L300 36.7L301.7 59.3L329.3 57.2L329.5 60.3L298.7 62.6Z"/><path d="M65.2 201.9L68.8 201.7L93.4 249.6L93.7 249.5L110.9 198.5L114.5 198.2L118.6 252.5L115.4 252.7L111.9 206.3L111.6 206.4L95.5 254.2L92.3 254.4L69.3 209.5L68.9 209.6L72.4 255.9L69.2 256.2L65.2 201.9ZM132.2 251.5L128.7 251.7L144.2 196L148 195.7L171.6 248.5L168.1 248.8L146.5 200.1L146.3 200.1L132.2 251.5ZM135.6 230.7L161.7 228.7L161.9 231.8L135.8 233.7L135.6 230.7ZM214.4 207.8C213.9 206 213 204.3 211.9 202.6C210.8 201 209.5 199.5 207.9 198.2C206.2 197 204.4 196 202.3 195.3C200.2 194.7 197.9 194.4 195.4 194.6C191.6 194.9 188.3 196.2 185.5 198.4C182.7 200.6 180.6 203.6 179.2 207.5C177.8 211.3 177.3 215.7 177.7 220.8C178 225.8 179.2 230.1 181.1 233.6C183.1 237.2 185.6 239.9 188.7 241.7C191.9 243.5 195.5 244.3 199.4 244C203 243.7 206.1 242.6 208.7 240.8C211.3 238.9 213.3 236.4 214.6 233.3C215.9 230.1 216.4 226.4 216 222.1L217.2 222.6L198.8 224L198.6 220.9L219.1 219.4L219.3 222.4C219.6 227.2 219 231.4 217.5 235C215.9 238.6 213.6 241.4 210.5 243.5C207.4 245.6 203.8 246.8 199.7 247.1C195 247.5 190.9 246.6 187.2 244.6C183.5 242.5 180.6 239.5 178.4 235.5C176.1 231.4 174.8 226.6 174.4 221C174.1 216.8 174.4 213 175.2 209.5C176 205.9 177.4 202.9 179.2 200.3C181.1 197.7 183.3 195.6 186.1 194.1C188.8 192.6 191.8 191.7 195.2 191.4C198.3 191.2 201.1 191.5 203.6 192.4C206.1 193.2 208.4 194.4 210.3 196C212.2 197.5 213.8 199.3 215.1 201.3C216.3 203.3 217.2 205.4 217.8 207.5L214.4 207.8ZM230.6 244.1L227.1 244.3L242.6 188.6L246.5 188.4L270.1 241.1L266.6 241.4L245 192.7L244.7 192.8L230.6 244.1ZM234.1 223.3L260.1 221.3L260.3 224.4L234.3 226.4L234.1 223.3ZM277.7 240.5L277.5 237.8L304.9 187.1L273.9 189.4L273.7 186.3L308.6 183.7L308.8 186.4L281.4 237.2L312.7 234.8L312.9 237.9L277.7 240.5ZM325.1 182.5L329.2 236.7L325.9 236.9L321.8 182.7L325.1 182.5ZM382.2 178.2L386.3 232.4L383.1 232.6L344.9 187L344.6 187L348.2 235.3L344.9 235.5L340.8 181.3L344.1 181L382.3 226.7L382.6 226.7L379 178.4L382.2 178.2ZM402 231.2L397.9 177L428.1 174.7L428.3 177.8L401.4 179.8L403.1 202.3L428.4 200.4L428.6 203.5L403.4 205.4L405 227.9L432.6 225.9L432.8 228.9L402 231.2Z"/></svg></div>
+        <div class="magazine__barcode w-embed"><svg viewBox="0 0 1594 218" width="100%" height="100%" preserveAspectRatio="none" fill="currentColor" aria-hidden="true" focusable="false"><rect x="53" y="35" width="9" height="149"/><rect x="67" y="35" width="4" height="149"/><rect x="81" y="35" width="4" height="149"/><rect x="104" y="35" width="4" height="149"/><rect x="118" y="35" width="9" height="149"/><rect x="146" y="35" width="4" height="149"/><rect x="155" y="35" width="4" height="149"/><rect x="169" y="35" width="18" height="149"/><rect x="192" y="35" width="5" height="149"/><rect x="206" y="35" width="4" height="149"/><rect x="220" y="35" width="18" height="149"/><rect x="243" y="35" width="5" height="149"/><rect x="257" y="35" width="5" height="149"/><rect x="266" y="35" width="5" height="149"/><rect x="280" y="35" width="19" height="149"/><rect x="308" y="35" width="5" height="149"/><rect x="317" y="35" width="19" height="149"/><rect x="345" y="35" width="5" height="149"/><rect x="359" y="35" width="14" height="149"/><rect x="382" y="35" width="5" height="149"/><rect x="396" y="35" width="9" height="149"/><rect x="410" y="35" width="5" height="149"/><rect x="419" y="35" width="14" height="149"/><rect x="442" y="35" width="10" height="149"/><rect x="461" y="35" width="5" height="149"/><rect x="470" y="35" width="14" height="149"/><rect x="494" y="35" width="9" height="149"/><rect x="512" y="35" width="5" height="149"/><rect x="535" y="35" width="5" height="149"/><rect x="549" y="35" width="10" height="149"/><rect x="563" y="35" width="19" height="149"/><rect x="586" y="35" width="14" height="149"/><rect x="605" y="35" width="5" height="149"/><rect x="614" y="35" width="9" height="149"/><rect x="628" y="35" width="9" height="149"/><rect x="642" y="35" width="19" height="149"/><rect x="665" y="35" width="5" height="149"/><rect x="679" y="35" width="19" height="149"/><rect x="702" y="35" width="5" height="149"/><rect x="716" y="35" width="5" height="149"/><rect x="730" y="35" width="5" height="149"/><rect x="744" y="35" width="19" height="149"/><rect x="767" y="35" width="5" height="149"/><rect x="786" y="35" width="18" height="149"/><rect x="809" y="35" width="5" height="149"/><rect x="818" y="35" width="10" height="149"/><rect x="846" y="35" width="5" height="149"/><rect x="860" y="35" width="5" height="149"/><rect x="869" y="35" width="5" height="149"/><rect x="888" y="35" width="19" height="149"/><rect x="911" y="35" width="5" height="149"/><rect x="920" y="35" width="10" height="149"/><rect x="934" y="35" width="19" height="149"/><rect x="958" y="35" width="9" height="149"/><rect x="972" y="35" width="9" height="149"/><rect x="985" y="35" width="10" height="149"/><rect x="999" y="35" width="19" height="149"/><rect x="1023" y="35" width="9" height="149"/><rect x="1050" y="35" width="5" height="149"/><rect x="1060" y="35" width="4" height="149"/><rect x="1074" y="35" width="4" height="149"/><rect x="1083" y="35" width="9" height="149"/><rect x="1101" y="35" width="5" height="149"/><rect x="1125" y="35" width="4" height="149"/><rect x="1139" y="35" width="18" height="149"/><rect x="1162" y="35" width="4" height="149"/><rect x="1176" y="35" width="4" height="149"/><rect x="1185" y="35" width="19" height="149"/><rect x="1213" y="35" width="4" height="149"/><rect x="1227" y="35" width="4" height="149"/><rect x="1241" y="35" width="9" height="149"/><rect x="1259" y="35" width="14" height="149"/><rect x="1278" y="35" width="4" height="149"/><rect x="1301" y="35" width="5" height="149"/><rect x="1310" y="35" width="10" height="149"/><rect x="1329" y="35" width="4" height="149"/><rect x="1347" y="35" width="19" height="149"/><rect x="1371" y="35" width="4" height="149"/><rect x="1380" y="35" width="18" height="149"/><rect x="1403" y="35" width="14" height="149"/><rect x="1422" y="35" width="4" height="149"/><rect x="1431" y="35" width="9" height="149"/><rect x="1450" y="35" width="9" height="149"/><rect x="1463" y="35" width="10" height="149"/><rect x="1482" y="35" width="9" height="149"/><rect x="1505" y="35" width="14" height="149"/><rect x="1524" y="35" width="4" height="149"/><rect x="1533" y="35" width="9" height="149"/></svg></div>
+      </div>
+      <div class="magazine__texts">
+        <h3 class="magazine__topic">Тема першої історії</h3>
+        <div class="magazine__name">Ім'я героя / Хто він /</div>
+        <div class="magazine__lead">Одне речення, чому про це варто прочитати</div>
+      </div>
+      <a href="#" class="magazine__button magazine__button--read w-inline-block" data-magazine-stub>
+        <div class="magazine__button-text">Read full</div>
+        <div class="magazine__arrow w-embed"><svg viewBox="0 0 10 10" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true" focusable="false"><path d="M1 9L9 1M2.6 1H9V7.4"/></svg></div>
+      </a>
+    </article>
+
+    <article class="magazine__card magazine__card--essay">
+      <div class="magazine__meta">
+        <div class="magazine__tag">
+          <div class="magazine__num">02</div>
+          <div class="magazine__kind">Essay</div>
+        </div>
+        <div class="magazine__date">29.12.26</div>
+      </div>
+      <div class="magazine__media magazine__media--ellipse">
+        <img src="placeholder.svg" loading="lazy" alt="Close-up photo of a face, illustration for the essay" class="magazine__img">
+      </div>
+      <div class="magazine__texts">
+        <h3 class="magazine__topic">Тема есею</h3>
+        <div class="magazine__name">Ім'я автора /</div>
+        <div class="magazine__lead">Одне речення, чому про це варто прочитати</div>
+      </div>
+    </article>
+
+    <article class="magazine__card magazine__card--video">
+      <div class="magazine__meta">
+        <div class="magazine__tag">
+          <div class="magazine__num">03</div>
+          <div class="magazine__kind">Video</div>
+        </div>
+        <div class="magazine__date">29.12.26</div>
+      </div>
+      <!-- Webflow keeps data-video-src empty (hosting not chosen). The sample below is for testing only. -->
+      <div class="video-player" data-video-player data-video-src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4">
+        <img src="placeholder.svg" loading="lazy" alt="Poster frame of the studio visit video" class="video-player__poster" data-video-poster>
+      </div>
+      <div class="magazine__texts">
+        <h3 class="magazine__topic">Тема третьої історії</h3>
+        <div class="magazine__name">Хто і де/</div>
+        <div class="magazine__lead">Одне речення про візит</div>
+      </div>
+    </article>
+  </div>
+</div>
+</div>
+</section>
+
+<script src="/custom.js" defer></script>
+</body>
+</html>
