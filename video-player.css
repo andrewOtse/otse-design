@@ -1,0 +1,372 @@
+/* Otse.design: custom video player. Loaded by custom.css. Markup contract: README.md ("Відеоплеєр").
+   The script builds everything inside .video-player except the poster <img>.
+   Sizes come from the 1920 mockup (px / 16 = rem); the fluid root font size scales them. */
+
+.video-player {
+  --video-player-ratio: 16 / 9; /* shape of the video area */
+  --video-player-fit: cover; /* how the video and poster fill it: cover crops, contain letterboxes */
+  --video-player-chip: var(--glight-rey, #d9d9d9);
+  --video-player-hover: var(--green, #a5aa93);
+  --video-player-bar-bg: var(--black, #000);
+  --video-player-bar-idle: #474747; /* waveform not played yet */
+  --video-player-bar-played: var(--glight-rey, #d9d9d9);
+  --video-player-chip-height: 1.75rem;
+  --video-player-bar-height: 2.9375rem;
+  --video-player-button-width: 3.125rem;
+
+  position: relative;
+  color: var(--black, #000);
+  font-size: 1.375rem;
+  line-height: 1.625rem;
+}
+
+.video-player [hidden] {
+  display: none !important;
+}
+
+/* Zero specificity, so the classes below win. */
+:where(.video-player) button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.video-player) button:disabled {
+  cursor: default;
+}
+
+/* ---------- Video area ---------- */
+.video-player__screen {
+  position: relative;
+  aspect-ratio: var(--video-player-ratio);
+  overflow: hidden;
+  background: var(--black, #000);
+  cursor: pointer;
+}
+
+.video-player__video,
+.video-player .video-player__poster {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: var(--video-player-fit);
+}
+
+.video-player .video-player__poster {
+  z-index: 1;
+  transition: opacity 0.2s ease, visibility 0.2s;
+}
+
+.video-player.is-started .video-player__poster {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---------- Row over the bottom edge of the video: current time, volume, fullscreen ---------- */
+.video-player__overlay {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: var(--video-player-chip-height);
+  pointer-events: none;
+}
+
+.video-player__chip {
+  display: flex;
+  align-items: center;
+  height: var(--video-player-chip-height);
+  padding: 0 0.5rem;
+  background: var(--video-player-chip);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.video-player__current {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform: translateX(var(--video-player-time-x, 0px));
+}
+
+/* Near the right end the time would cover the buttons, so it moves up a row. */
+.video-player__current.is-raised {
+  transform: translate(var(--video-player-time-x, 0px), calc(-100% - 0.25rem));
+}
+
+.video-player__actions {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 0.6875rem;
+}
+
+.video-player__volume {
+  padding: 0;
+}
+
+.video-player__volume-button {
+  height: 100%;
+  padding: 0 0.5rem;
+}
+
+.video-player__volume-label {
+  padding: 0 0.125rem;
+}
+
+.video-player__full {
+  gap: 1.125rem;
+  padding: 0 0.75rem 0 0.5rem;
+}
+
+.video-player__arrow {
+  display: block;
+  width: 0.9276rem;
+  height: 0.6443rem;
+  overflow: visible;
+  transform: rotate(-45deg);
+}
+
+@media (hover: hover) {
+  .video-player__volume-button:not(:disabled):hover,
+  .video-player__mute:hover,
+  .video-player__full:hover {
+    background: var(--video-player-hover);
+  }
+}
+
+.video-player__mute[aria-pressed="true"] {
+  background: var(--video-player-hover);
+}
+
+.video-player__volume-button:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- Control bar ---------- */
+.video-player__bar {
+  display: flex;
+  height: var(--video-player-bar-height);
+}
+
+.video-player__play {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--video-player-button-width);
+  height: 100%;
+  background: var(--video-player-chip);
+}
+
+/* Play: a triangle. Pause: two bars, as in the mockup. */
+.video-player__play-icon {
+  display: block;
+  width: 0.8515rem;
+  height: 1.1119rem;
+  background: var(--black, #000);
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+
+.video-player.is-playing .video-player__play-icon {
+  background: linear-gradient(to right, var(--black, #000) 0 22.3%, transparent 22.3% 77.7%, var(--black, #000) 77.7%);
+  clip-path: none;
+}
+
+.video-player__wave {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  padding-right: 0.5625rem;
+  background: var(--video-player-bar-bg);
+}
+
+.video-player__track {
+  position: relative;
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: pan-y; /* horizontal drags seek, vertical ones still scroll the page */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.video-player__bars {
+  position: absolute;
+  inset: 0.1875rem 0 0.1875rem 0.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--video-player-bar-idle);
+  pointer-events: none;
+}
+
+.video-player__bars.is-played {
+  color: var(--video-player-bar-played);
+  clip-path: inset(0 calc((1 - var(--video-player-progress, 0)) * 100%) 0 0);
+}
+
+.video-player__wave-bar {
+  flex: none;
+  width: max(1px, 0.0768rem);
+  height: calc(var(--video-player-level, 0.5) * 100%);
+  background: currentColor;
+}
+
+.video-player__playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--video-player-progress, 0) * 100%);
+  width: max(2px, 0.1535rem);
+  margin-left: calc(max(2px, 0.1535rem) / -2);
+  background: var(--video-player-bar-played);
+  pointer-events: none;
+}
+
+.video-player__duration {
+  flex: none;
+  margin-left: 0.5rem;
+  color: var(--white, #fff);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+
+/* ---------- Focus ---------- */
+.video-player button:focus-visible {
+  outline: 0.125rem solid var(--black, #000);
+  outline-offset: 0.125rem;
+}
+
+.video-player__track:focus-visible {
+  outline: 0.125rem solid var(--white, #fff);
+  outline-offset: -0.25rem;
+}
+
+/* ---------- States ---------- */
+.video-player.is-disabled .video-player__screen,
+.video-player.is-disabled .video-player__track {
+  cursor: default;
+}
+
+.video-player.is-disabled .video-player__overlay,
+.video-player.is-disabled .video-player__bar {
+  opacity: 0.5;
+}
+
+/* Read by screen readers only */
+.video-player__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Fullscreen: the player root fills the screen, the controls stay ---------- */
+.video-player:fullscreen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--black, #000);
+}
+
+.video-player:-webkit-full-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--black, #000);
+}
+
+.video-player.is-fullscreen .video-player__screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.video-player.is-fullscreen .video-player__video,
+.video-player.is-fullscreen .video-player__poster {
+  object-fit: contain;
+}
+
+/* ---------- Tablet and down: touch, so every control is at least 44px ---------- */
+/* Tablet has no mockup: it keeps the desktop layout scaled by the fluid root, with px minimums for touch. */
+@media screen and (max-width: 991px) {
+  .video-player {
+    --video-player-bar-height: max(2.9375rem, 44px);
+    --video-player-button-width: max(3.125rem, 44px);
+    --video-player-chip-height: max(1.75rem, 28px);
+  }
+
+  .video-player__overlay button {
+    position: relative;
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  /* The chips stay 28px high; the hit area reaches up over the video to 44px. */
+  .video-player__overlay button::after {
+    content: "";
+    position: absolute;
+    inset: -16px 0 0;
+  }
+
+  .video-player__actions {
+    gap: max(0.6875rem, 8px);
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .video-player {
+    font-size: 1rem;
+    line-height: 1.25rem;
+  }
+
+  .video-player__full {
+    gap: 0.625rem;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  .video-player {
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+  }
+
+  .video-player__chip {
+    padding: 0 0.375rem;
+  }
+
+  .video-player__volume {
+    padding: 0;
+  }
+
+  .video-player__actions {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-player .video-player__poster {
+    transition: none;
+  }
+}

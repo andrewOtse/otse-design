@@ -1,0 +1,75 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeVideoUrl, formatTime, waveHeights } from '../video-player.js';
+
+test('normalizeVideoUrl: direct https links stay as they are', () => {
+  assert.equal(normalizeVideoUrl('https://cdn.example.com/video/clip.mp4'), 'https://cdn.example.com/video/clip.mp4');
+  assert.equal(normalizeVideoUrl('  https://cdn.example.com/a b.mp4?x=1#t=5 '), 'https://cdn.example.com/a%20b.mp4?x=1#t=5');
+});
+
+test('normalizeVideoUrl: current Dropbox share links keep rlkey and go to the direct host', () => {
+  assert.equal(
+    normalizeVideoUrl('https://www.dropbox.com/scl/fi/abc123xyz/studio-visit.mp4?rlkey=k3y456&dl=0'),
+    'https://dl.dropboxusercontent.com/scl/fi/abc123xyz/studio-visit.mp4?rlkey=k3y456',
+  );
+  assert.equal(
+    normalizeVideoUrl('https://www.dropbox.com/scl/fi/abc123xyz/studio-visit.mp4?rlkey=k3y456&st=ab12cd&dl=1'),
+    'https://dl.dropboxusercontent.com/scl/fi/abc123xyz/studio-visit.mp4?rlkey=k3y456&st=ab12cd',
+  );
+  assert.equal(
+    normalizeVideoUrl('https://dropbox.com/scl/fi/abc123xyz/clip.mp4?dl=0&rlkey=k3y456&raw=1'),
+    'https://dl.dropboxusercontent.com/scl/fi/abc123xyz/clip.mp4?rlkey=k3y456',
+  );
+  assert.equal(
+    normalizeVideoUrl('https://WWW.DROPBOX.COM/scl/fi/abc/clip.mp4?rlkey=k#preview'),
+    'https://dl.dropboxusercontent.com/scl/fi/abc/clip.mp4?rlkey=k',
+  );
+});
+
+test('normalizeVideoUrl: old Dropbox share links', () => {
+  assert.equal(
+    normalizeVideoUrl('https://www.dropbox.com/s/abc123xyz/clip.mp4?dl=0'),
+    'https://dl.dropboxusercontent.com/s/abc123xyz/clip.mp4',
+  );
+  assert.equal(
+    normalizeVideoUrl('https://dl.dropboxusercontent.com/s/abc123xyz/clip.mp4?dl=0'),
+    'https://dl.dropboxusercontent.com/s/abc123xyz/clip.mp4',
+  );
+});
+
+test('normalizeVideoUrl: Dropbox folders and pages cannot play', () => {
+  for (const link of [
+    'https://www.dropbox.com/sh/abc123/AAAbbb?dl=0',
+    'https://www.dropbox.com/scl/fo/abc123/xyz?rlkey=k&dl=0',
+    'https://www.dropbox.com/home',
+    'https://www.dropbox.com/scl/fi/abc123',
+  ]) {
+    assert.equal(normalizeVideoUrl(link), null, link);
+  }
+});
+
+test('normalizeVideoUrl: rejects empty and non-https values', () => {
+  for (const value of [undefined, null, '', '   ', 'http://example.com/clip.mp4', 'javascript:alert(1)', 'JaVaScRiPt:alert(1)',
+    'data:video/mp4;base64,AAAA', 'blob:https://example.com/123', 'ftp://example.com/clip.mp4', '//example.com/clip.mp4',
+    'clip.mp4', '/videos/clip.mp4', 'https://user:pass@example.com/clip.mp4', 'http://www.dropbox.com/s/abc/clip.mp4?dl=0']) {
+    assert.equal(normalizeVideoUrl(value), null, String(value));
+  }
+});
+
+test('formatTime', () => {
+  assert.equal(formatTime(0), '0:00');
+  assert.equal(formatTime(40.9), '0:40');
+  assert.equal(formatTime(100), '1:40');
+  assert.equal(formatTime(3725), '1:02:05');
+  assert.equal(formatTime(NaN), '0:00');
+  assert.equal(formatTime(Infinity), '0:00');
+  assert.equal(formatTime(-3), '0:00');
+});
+
+test('waveHeights: stable, in range, depends on the seed', () => {
+  const first = waveHeights(300, 'https://example.com/a.mp4');
+  assert.equal(first.length, 300);
+  assert.deepEqual(first, waveHeights(300, 'https://example.com/a.mp4'));
+  assert.notDeepEqual(first, waveHeights(300, 'https://example.com/b.mp4'));
+  assert.ok(first.every((height) => height >= 0.1 && height <= 1));
+});

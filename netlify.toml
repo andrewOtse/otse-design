@@ -34,6 +34,30 @@
     Cache-Control = "public, max-age=60, must-revalidate"
     Access-Control-Allow-Origin = "*"
 
+[[headers]]
+  for = "/video-player.js"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/video-player.css"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/magazine.js"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/magazine.css"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+    Access-Control-Allow-Origin = "*"
+
 # publish = "." makes every file in the repo a static file. Hide what is not
 # part of the site (dependencies, function source, tests, config). Functions
 # are not affected: they are served from /api/voice-message.

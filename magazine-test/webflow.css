@@ -1,0 +1,36 @@
+/* Test page only: the Webflow styles the Magazine section relies on. The section has no native styles of its own
+   (the magazine* classes are empty in Webflow); these are the global ones it meets: .section, .container, the
+   base tags and the w-* helper classes. Editing this file does not change the site. */
+
+.section {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding-top: 8.25rem;
+  padding-bottom: 8.25rem;
+}
+
+.container {
+  width: 100%;
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: 0.75rem;
+  padding-left: 0.75rem;
+}
+
+@media screen and (max-width: 767px) {
+  .section { overflow: hidden; padding-top: 5.5rem; padding-bottom: 5.5rem; }
+  .container { padding-right: 1rem; padding-left: 1rem; }
+}
+
+/* Webflow's normalize and base tags, so the overrides in magazine.css are tested against them */
+h2, h3 { margin-top: 20px; margin-bottom: 10px; font-weight: bold; }
+h2 { font-size: 32px; line-height: 36px; }
+h3 { font-size: 24px; line-height: 30px; }
+img { max-width: 100%; vertical-align: middle; display: inline-block; border: 0; }
+a { background-color: transparent; color: inherit; text-decoration: underline; }
+.w-inline-block { max-width: 100%; display: inline-block; }
+.w-embed:before, .w-embed:after { content: " "; grid-area: 1 / 1 / 2 / 2; display: table; }
+.w-embed:after { clear: both; }
