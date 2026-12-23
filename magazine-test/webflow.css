@@ -2,7 +2,7 @@
    site. Two parts: (1) the global Webflow styles the section meets (.section, .container, base tags, w-* helpers);
    (2) the magazine* / video-player classes as they are set in the Webflow Designer. Part 2 is generated from a
    readback of the Designer styles (Webflow data_style_tool, 2026-12-22, after the owner's rework and the mod--
-   renames): base rules, then the 991 / 767 / 479 px breakpoints. When the Designer styles change, regenerate part 2 rather than editing it. */
+   renames; re-read 2026-12-23: only .magazine__subtitle at 479 px was new): base rules, then the 991 / 767 / 479 px breakpoints. When the Designer styles change, regenerate part 2 rather than editing it. */
 
 /* ---------- 1. Global Webflow styles ---------- */
 
@@ -435,6 +435,11 @@ a { background-color: transparent; color: inherit; text-decoration: underline; }
 }
 
 @media screen and (max-width: 479px) {
+  .magazine__subtitle {
+    margin-top: -0.6rem;
+    margin-left: 0rem;
+  }
+
   .video-player {
     font-size: 0.875rem;
     line-height: 1.125rem;

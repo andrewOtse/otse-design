@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeVideoUrl, formatTime, waveHeights, isTestHost, TEST_VIDEO_URL, volumeLevel, volumeAtPosition,
+  normalizeVideoUrl, formatTime, waveHeights, isTestHost, TEST_VIDEO_URL, volumeLevel, volumeAtPosition, steppedVolume,
 } from '../video-player.js';
 
 test('normalizeVideoUrl: direct https links stay as they are', () => {
@@ -117,4 +117,26 @@ test('volumeAtPosition: position across the chip, clamped, rounded to 1%', () =>
   assert.equal(volumeAtPosition(900, 100, 200), 1);
   assert.equal(volumeAtPosition(150, 100, 0), 0);
   assert.equal(volumeAtPosition(150, 100, NaN), 0);
+});
+
+test('steppedVolume: exactly one step from any level, clamped, no drift', () => {
+  assert.equal(steppedVolume(0.45, -0.1), 0.35);
+  assert.equal(steppedVolume(0.45, 0.1), 0.55);
+  assert.equal(steppedVolume(0.25, 0.1), 0.35);
+  assert.equal(steppedVolume(0.25, -0.1), 0.15);
+  assert.equal(steppedVolume(0.33, 0.1), 0.43);
+  assert.equal(steppedVolume(0.33, -0.1), 0.23);
+  assert.equal(steppedVolume(0.67, 0.1), 0.77);
+  assert.equal(steppedVolume(0.67, -0.1), 0.57);
+  assert.equal(steppedVolume(0.7, 0.1), 0.8);
+  assert.equal(steppedVolume(0.95, 0.1), 1);
+  assert.equal(steppedVolume(0.05, -0.1), 0);
+  assert.equal(steppedVolume(1, 0.1), 1);
+  assert.equal(steppedVolume(0, -0.1), 0);
+  assert.equal(steppedVolume(NaN, 0.1), 0.1);
+  let level = 0;
+  for (let i = 0; i < 10; i += 1) level = steppedVolume(level, 0.1);
+  assert.equal(level, 1);
+  for (let i = 0; i < 3; i += 1) level = steppedVolume(level, -0.1);
+  assert.equal(level, 0.7);
 });

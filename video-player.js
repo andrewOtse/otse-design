@@ -109,6 +109,14 @@ export function volumeAtPosition(clientX, left, width) {
   return Math.round(Math.min(1, Math.max(0, ratio)) * 100) / 100;
 }
 
+// Volume one step from the current level: exactly ±step, clamped to 0..1 and rounded to 1% so repeated steps do not
+// drift (0.45 - 0.1 is 0.35, not 0.34999...). Not snapped to the 10% grid: a level set by the slider keeps its 1%.
+export function steppedVolume(current, step) {
+  const level = Number.isFinite(Number(current)) ? Number(current) : 0;
+  const next = Math.round((level + step) * 100) / 100;
+  return Math.min(1, Math.max(0, next));
+}
+
 const players = new Set();
 
 function createElement(tag, className, attributes) {
@@ -253,6 +261,10 @@ function setupPlayer(root) {
       slider.setAttribute('aria-disabled', 'true');
       slider.setAttribute('tabindex', '-1');
     });
+    // No video, no volume: an empty chip instead of a full khaki fill that reads as "volume at maximum".
+    volumeGroup.style.setProperty('--video-player-volume', '0');
+    volumeSlider.setAttribute('aria-valuenow', '0');
+    volumeSlider.setAttribute('aria-valuetext', 'Unavailable');
   }
 
   if (!source) {
@@ -478,7 +490,7 @@ function setupPlayer(root) {
     const button = direction < 0 ? volumeDown : volumeUp;
     if (button.getAttribute('aria-disabled') === 'true') return;
     const current = volumeLevel(video.volume, video.muted);
-    setVolume(Math.round((current + direction * VOLUME_STEP) * 10) / 10);
+    setVolume(steppedVolume(current, direction * VOLUME_STEP));
     status.textContent = 'Volume ' + Math.round(video.volume * 100) + '%';
   }
 
@@ -509,13 +521,13 @@ function setupPlayer(root) {
   volumeSlider.addEventListener('keydown', (event) => {
     const current = volumeLevel(video.volume, video.muted);
     const moves = {
-      ArrowRight: current + VOLUME_STEP, ArrowUp: current + VOLUME_STEP,
-      ArrowLeft: current - VOLUME_STEP, ArrowDown: current - VOLUME_STEP,
+      ArrowRight: steppedVolume(current, VOLUME_STEP), ArrowUp: steppedVolume(current, VOLUME_STEP),
+      ArrowLeft: steppedVolume(current, -VOLUME_STEP), ArrowDown: steppedVolume(current, -VOLUME_STEP),
       Home: 0, End: 1,
     };
     if (!(event.key in moves)) return;
     event.preventDefault();
-    setVolume(Math.round(moves[event.key] * 10) / 10); // screen readers read the new aria-valuetext themselves
+    setVolume(moves[event.key]); // screen readers read the new aria-valuetext themselves
   });
   muteButton.addEventListener('click', () => { video.muted = !video.muted; });
   video.addEventListener('volumechange', syncVolume);

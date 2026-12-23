@@ -292,14 +292,28 @@
 }
 
 /* ---------- Focus ---------- */
+/* The ring is drawn inside the control: the chips sit on the bottom edge of .video-player__screen, which clips
+   everything outside it (overflow: hidden, also in fullscreen), and an outer ring would land on the video.
+   Two tones, black outside and white inside, so it shows on the grey chip, the khaki fill and a dark frame alike.
+   Buttons have no background of their own, so an inset shadow shows over whatever lies under them. */
 .video-player button:focus-visible {
-  outline: 0.125rem solid var(--black, #000);
-  outline-offset: 0.125rem;
+  outline: max(2px, 0.125rem) solid var(--black, #000);
+  outline-offset: calc(max(2px, 0.125rem) * -1);
+  box-shadow: inset 0 0 0 calc(max(2px, 0.125rem) * 2) var(--white, #fff);
 }
 
+/* The slider's own children (the khaki fill) would cover an inset shadow, so the ring is a layer above the fill. */
 .video-player__volume-slider:focus-visible {
-  outline: 0.125rem solid var(--black, #000);
-  outline-offset: 0.125rem;
+  outline: none;
+}
+
+.video-player__volume-slider:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: max(2px, 0.125rem) solid var(--black, #000);
+  box-shadow: inset 0 0 0 max(2px, 0.125rem) var(--white, #fff);
+  pointer-events: none;
 }
 
 .video-player__track:focus-visible {
