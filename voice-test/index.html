@@ -71,17 +71,31 @@
   background: currentColor;
 }
 
-/* Positions and widths from variables the script sets; the fallbacks are the look before playback. */
-.voice__playhead {
-  left: calc(var(--voice-progress, 0) * 100%);
+/* Volume level: a khaki gradient on the slider up to --voice-volume (0..1, set by the script on voice__volume).
+   A gradient, not a child element: the Designer blows up empty elements, and the Style panel takes no variable
+   inside a gradient. The rest stays transparent, so the grey of voice__volume shows. */
+.voice__volume-slider {
+  background-image: linear-gradient(to right, var(--green, #a5aa93) calc(var(--voice-volume, 1) * 100%), transparent 0);
 }
 
+/* Playhead: a 2px grey line over the wave at --voice-progress (0..1, set by the script on voice__player).
+   A pseudo-element (content is CSS only), so there is no empty element for the Designer to blow up.
+   voice__track is position: relative in Webflow. */
+.voice__track::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--voice-progress, 0) * 100%);
+  width: max(2px, 0.1535rem);
+  margin-left: -0.0768rem;
+  background-color: var(--glight-rey, #d9d9d9);
+  pointer-events: none;
+}
+
+/* The current time hangs under the playhead; the script sets its offset in px. */
 .voice__current {
   transform: translateX(var(--voice-time-x, 0px));
-}
-
-.voice__volume-fill {
-  width: calc(var(--voice-volume, 1) * 100%);
 }
 
 /* max() is refused by the Style panel; iOS zooms the page into fields under 16px. */
@@ -115,7 +129,7 @@
         <button class="voice__delete" type="button" data-voice-delete hidden>Delete and record again</button>
         <div class="voice__volume" data-voice-volume role="group" aria-label="Volume">
           <span class="voice__volume-slider" data-voice-volume-slider role="slider" tabindex="0" aria-label="Volume"
-            aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%"><span class="voice__volume-fill" aria-hidden="true"></span></span>
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%"></span>
           <button class="voice__volume-button" type="button" data-voice-volume-down aria-label="Volume down">–</button>
           <span class="voice__volume-label" aria-hidden="true">Volume</span>
           <button class="voice__volume-button" type="button" data-voice-volume-up aria-label="Volume up">+</button>
@@ -128,7 +142,6 @@
           <div class="voice__track" data-voice-seek role="slider" tabindex="0" aria-label="Playback position"
             aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 of 0:00">
             <div class="voice__wave" data-voice-wave aria-hidden="true"></div>
-            <span class="voice__playhead" aria-hidden="true"></span>
           </div>
           <span class="voice__duration" data-voice-duration aria-hidden="true">0:00</span>
         </div>

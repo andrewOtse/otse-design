@@ -157,15 +157,6 @@
   inset: 0;
 }
 
-.voice__volume-fill {
-  pointer-events: none;
-  background-color: #a5aa93;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-}
-
 .voice__volume-button {
   z-index: 1;
   color: var(--black);
@@ -289,17 +280,6 @@
   display: flex;
   position: absolute;
   inset: .1875rem 0 .1875rem .125rem;
-}
-
-.voice__playhead {
-  background-color: var(--glight-rey);
-  pointer-events: none;
-  width: .1535rem;
-  min-width: 2px;
-  margin-left: -.0768rem;
-  position: absolute;
-  top: 0;
-  bottom: 0;
 }
 
 .voice__duration {
