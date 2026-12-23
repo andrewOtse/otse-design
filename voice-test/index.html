@@ -37,6 +37,62 @@
 <link rel="stylesheet" href="/custom.css">
 </head>
 <body>
+<!-- Copy of the HTML Embed "voice-stage-styles" on the Webflow Home page (in the Body, after the head CSS). Keep in sync. -->
+<div class="w-embed"><style>
+/* Voice block (.voice__stage): default look of what the Style panel cannot set. Here, not in voice-recorder.css,
+   so the Designer shows it. States, animation, focus and touch behaviour stay in voice-recorder.css on Netlify. */
+
+/* SVG fill: the shape takes the text colour of voice__bubble-shape. */
+.voice__bubble-shape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+}
+
+/* No font-variant-numeric in the Style panel; equal digit widths keep the times from jittering. */
+.voice__time,
+.voice__current,
+.voice__duration {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Play icon: a triangle (no clip-path in the Style panel). The pause icon is a state in voice-recorder.css. */
+.voice__play-icon {
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+
+/* Wave bars the script creates: one per slice of the recording, its loudness in --voice-level (0..1). */
+.voice__wave-bar {
+  flex: none;
+  width: max(1px, 0.0768rem);
+  height: max(0.125rem, calc(var(--voice-level, 0) * 100%));
+  background: currentColor;
+}
+
+/* Positions and widths from variables the script sets; the fallbacks are the look before playback. */
+.voice__playhead {
+  left: calc(var(--voice-progress, 0) * 100%);
+}
+
+.voice__current {
+  transform: translateX(var(--voice-time-x, 0px));
+}
+
+.voice__volume-fill {
+  width: calc(var(--voice-volume, 1) * 100%);
+}
+
+/* max() is refused by the Style panel; iOS zooms the page into fields under 16px. */
+.voice__input {
+  font-size: max(1em, 16px);
+}
+
+.voice__input::placeholder {
+  opacity: 1;
+}
+</style></div>
 
 <!-- Voice block: the same markup as in Webflow (Home, inside .section > .container). -->
 <section aria-labelledby="voice-title">
