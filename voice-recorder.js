@@ -62,6 +62,7 @@ import { setupVolumeControl } from './volume-control.js';
   const UNDO_MS = 8000;
   const SWAP_GUARD_MS = 700; // longer than a double-click or double-tap
   const SEND_TIMEOUT_MS = 60000;
+  const AUDIO_BITS_PER_SECOND = 128000;
   const CONTACT_MESSAGE = 'Enter an email or a Telegram username, like @name.';
 
   // AAC first: iPhone Mail cannot play WebM attachments.
@@ -429,7 +430,11 @@ import { setupVolumeControl } from './volume-control.js';
     const alreadyAllowed = micPermission === 'granted';
     setState('requesting');
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Echo cancellation is for calls: with nothing playing it only thins the voice. The browser's noise
+      // suppression and auto gain stay on (they cannot be turned on where the browser lacks them).
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true },
+      });
     } catch (error) {
       console.warn(TAG, error.name, error.message);
       setState('idle', micErrorMessage(error), 'error');
@@ -469,7 +474,8 @@ import { setupVolumeControl } from './volume-control.js';
     const mimeType = MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
     let recorder;
     try {
-      recorder = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 64000 } : undefined);
+      // 128 kbps: 3 minutes is about 3 MB, under the server's 4 MB limit (netlify/lib/voice.mjs).
+      recorder = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: AUDIO_BITS_PER_SECOND } : undefined);
       recorder.start(1000);
     } catch (error) {
       console.warn(TAG, error);
