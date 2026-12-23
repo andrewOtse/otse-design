@@ -87,9 +87,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--voice-progress, 0) * 100%);
+  left: calc(var(--voice-progress, 0) * (100% - max(2px, 0.1535rem))); /* stays inside the track, off the Play button */
   width: max(2px, 0.1535rem);
-  margin-left: -0.0768rem;
   background-color: var(--glight-rey, #d9d9d9);
   pointer-events: none;
 }
