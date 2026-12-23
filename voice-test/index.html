@@ -7,7 +7,7 @@
 <title>Voice message test</title>
 <style>
   /* Stand-in for the Webflow page: same variables, resets and fluid root size as the live site. */
-  :root { --black: #000; --white: white; --grey: #908f8f; --glight-rey: #d9d9d9; }
+  :root { --black: #000; --white: white; --grey: #908f8f; --glight-rey: #d9d9d9; --beige: #bab8b8; }
   html { font-size: 1rem; }
   @media screen and (min-width: 992px) and (max-width: 1600px) { html { font-size: 1vw; } }
   @media screen and (min-width: 768px) and (max-width: 991px) { html { font-size: 1.2vw; } }
@@ -40,24 +40,11 @@
 
 <!-- Voice block: the same markup as in Webflow (Home, inside .section > .container). -->
 <section aria-labelledby="voice-title">
-<div class="voice" data-voice data-voice-max-seconds="180" data-voice-bars="64">
+<div class="voice" data-voice data-voice-max-seconds="180" data-voice-bars="160">
   <h2 class="heading-22" id="voice-title">Contact us</h2>
   <p class="voice__intro">Tell us what you would like to make with us. Hold the bubble and just say it.</p>
 
   <div class="voice__stage">
-    <div class="voice__rec_actions">
-      <div class="voice__player" data-voice-player>
-        <span class="voice__player-time" data-voice-current>0:00</span>
-        <div class="voice__track">
-          <div class="voice__wave" data-voice-wave aria-hidden="true"></div>
-          <input class="voice__seek" type="range" min="0" max="1" step="0.01" value="0" data-voice-seek aria-label="Playback position">
-        </div>
-        <span class="voice__player-time is-total" data-voice-duration>0:00</span>
-      </div>
-      <button class="voice__button" type="button" data-voice-delete hidden>Delete and record again</button>
-      <button class="voice__button" type="button" data-voice-again hidden>Record another message</button>
-    </div>
-
     <button class="voice__bubble" type="button" data-voice-bubble>
       <span class="voice__bubble-shape" data-voice-bubble-shape><div class="w-embed"><svg viewBox="0 0 616.734 615.438" width="100%" height="100%" fill="currentColor" aria-hidden="true" style="display:block"><g transform="translate(308.367 307.719)"><rect x="-79.3" y="-307.7" width="122" height="367.7" transform="rotate(0)"/><rect x="-28.3" y="-309.5" width="134.8" height="369.5" transform="rotate(16.5)"/><rect x="-73.1" y="-321.8" width="122.8" height="381.8" transform="rotate(56.93)"/><rect x="-92.4" y="-308.4" width="100.5" height="368.4" transform="rotate(90)"/><rect x="4.1" y="-303.6" width="90.1" height="363.6" transform="rotate(90)"/><rect x="-82.9" y="-308.9" width="125.4" height="368.9" transform="rotate(131.91)"/><rect x="-101.5" y="-296" width="186.9" height="356" transform="rotate(166.68)"/><rect x="-29.4" y="-310.2" width="91.7" height="370.2" transform="rotate(-164.88)"/><rect x="-112.2" y="-288.9" width="213.1" height="348.9" transform="rotate(-122.62)"/><rect x="-65.5" y="-302.4" width="144.8" height="362.4" transform="rotate(-82.41)"/><rect x="-79" y="-301.4" width="72.8" height="361.4" transform="rotate(-43.67)"/><rect x="-13.4" y="-299.4" width="108.5" height="359.4" transform="rotate(-41.42)"/></g></svg></div></span>
       <span class="voice__bubble-text">
@@ -66,23 +53,53 @@
       </span>
     </button>
 
-    <div class="voice__actions">
+    <!-- Review step: shown in the bubble's place (Figma 7563:1771). -->
+    <div class="voice__player" data-voice-player>
+      <div class="voice__player-head">
+        <button class="voice__delete" type="button" data-voice-delete hidden>Delete and record again</button>
+        <div class="voice__volume" data-voice-volume role="group" aria-label="Volume">
+          <span class="voice__volume-slider" data-voice-volume-slider role="slider" tabindex="0" aria-label="Volume"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%"><span class="voice__volume-fill" aria-hidden="true"></span></span>
+          <button class="voice__volume-button" type="button" data-voice-volume-down aria-label="Volume down">–</button>
+          <span class="voice__volume-label" aria-hidden="true">Volume</span>
+          <button class="voice__volume-button" type="button" data-voice-volume-up aria-label="Volume up">+</button>
+        </div>
+        <button class="voice__mute" type="button" data-voice-mute aria-pressed="false" hidden>Mute</button>
+      </div>
+      <div class="voice__bar">
+        <button class="voice__play" type="button" data-voice-play aria-label="Play"><span class="voice__play-icon" aria-hidden="true"></span></button>
+        <div class="voice__timeline">
+          <div class="voice__track" data-voice-seek role="slider" tabindex="0" aria-label="Playback position"
+            aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 of 0:00">
+            <div class="voice__wave" data-voice-wave aria-hidden="true"></div>
+            <span class="voice__playhead" aria-hidden="true"></span>
+          </div>
+          <span class="voice__duration" data-voice-duration aria-hidden="true">0:00</span>
+        </div>
+      </div>
+      <div class="voice__current-row" aria-hidden="true">
+        <span class="voice__current" data-voice-current>0:00</span>
+      </div>
+
       <form class="voice__review" data-voice-review novalidate hidden>
         <div class="voice__field">
-          <label class="voice__field-label" for="voice-contact">Where should we reply?</label>
           <input class="voice__input" id="voice-contact" name="contact" type="text" inputmode="email" autocomplete="email"
-            autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" placeholder="Email or @telegram"
-            aria-describedby="voice-contact-error" data-voice-contact>
-          <p class="voice__error" id="voice-contact-error" data-voice-contact-error role="alert" hidden></p>
+            autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" placeholder="Contact to reply @"
+            aria-label="Email or Telegram to reply to" aria-describedby="voice-contact-error" data-voice-contact>
+          <button class="voice__send" type="submit" data-voice-send>
+            <span class="voice__send-label" data-voice-send-label>Send</span>
+            <div class="voice__send-arrow w-embed"><svg viewBox="0 0 14.8421 10.3095" width="100%" height="100%" aria-hidden="true" focusable="false" style="display:block;overflow:visible"><path d="M0 5.15477V5.85477H14.1421V5.15477V4.45477H0V5.15477ZM14.6371 5.64975C14.9105 5.37638 14.9105 4.93317 14.6371 4.6598L10.1823 0.205025C9.90897 -0.0683417 9.46576 -0.0683417 9.19239 0.205025C8.91902 0.478393 8.91902 0.921608 9.19239 1.19497L13.1522 5.15477L9.19239 9.11457C8.91902 9.38794 8.91902 9.83115 9.19239 10.1045C9.46576 10.3779 9.90897 10.3779 10.1823 10.1045L14.6371 5.64975Z" fill="currentColor"/></svg></div>
+          </button>
         </div>
+        <p class="voice__error" id="voice-contact-error" data-voice-contact-error role="alert" hidden></p>
         <div class="voice__trap" aria-hidden="true">
           <label for="voice-website">Website</label>
           <input id="voice-website" type="text" name="website" tabindex="-1" autocomplete="off" data-voice-website>
         </div>
-
-        <button class="voice__send" type="submit" data-voice-send>Send</button>
       </form>
     </div>
+
+    <button class="voice__button" type="button" data-voice-again hidden>Record another message</button>
   </div>
 
   <!-- Messages: the toast is for the eyes, the status line for screen readers. -->

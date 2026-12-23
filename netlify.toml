@@ -47,6 +47,12 @@
     Access-Control-Allow-Origin = "*"
 
 [[headers]]
+  for = "/volume-control.js"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
   for = "/magazine.js"
   [headers.values]
     Cache-Control = "public, max-age=60, must-revalidate"

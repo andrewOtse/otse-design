@@ -1,10 +1,14 @@
 // Otse.design: custom video player. ES module, loaded by custom.js when the page has [data-video-player].
 // Markup contract and settings are described in README.md ("Відеоплеєр").
 
+import { setupVolumeControl } from './volume-control.js';
+
+// Kept as exports of this module too: tests and older callers import them from here.
+export { volumeLevel, volumeAtPosition, steppedVolume } from './volume-control.js';
+
 const TAG = '[video-player]';
 const SEEK_STEP = 5; // seconds per arrow key
 const PAGE_STEP = 10; // seconds per Page Up / Page Down
-const VOLUME_STEP = 0.1; // per –/+ click and per arrow key on the volume slider
 const BAR_STEP_REM = 0.1727; // 2.763px in the 1920 mockup, gap included
 const MIN_BAR_STEP = 3; // px; thinner bars look uneven
 const RAISE_GAP = 4; // px between the current time and the buttons before it moves up a row
@@ -95,28 +99,6 @@ export function waveHeights(count, seed) {
   return heights;
 }
 
-// Volume the user hears, 0..1: 0 while muted. Drives the khaki fill and the slider value.
-export function volumeLevel(volume, muted) {
-  if (muted) return 0;
-  const level = Number(volume);
-  return Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : 0;
-}
-
-// Volume under the pointer: its position across the chip, 0..1, rounded to 1%.
-export function volumeAtPosition(clientX, left, width) {
-  if (!(width > 0)) return 0;
-  const ratio = (clientX - left) / width;
-  return Math.round(Math.min(1, Math.max(0, ratio)) * 100) / 100;
-}
-
-// Volume one step from the current level: exactly ±step, clamped to 0..1 and rounded to 1% so repeated steps do not
-// drift (0.45 - 0.1 is 0.35, not 0.34999...). Not snapped to the 10% grid: a level set by the slider keeps its 1%.
-export function steppedVolume(current, step) {
-  const level = Number.isFinite(Number(current)) ? Number(current) : 0;
-  const next = Math.round((level + step) * 100) / 100;
-  return Math.min(1, Math.max(0, next));
-}
-
 const players = new Set();
 
 function createElement(tag, className, attributes) {
@@ -131,18 +113,6 @@ const ARROW_SVG = '<svg class="video-player__arrow" viewBox="0 0 14.8421 10.3095
   + '4.6598L10.1823 0.205025C9.90897 -0.0683417 9.46576 -0.0683417 9.19239 0.205025C8.91902 0.478393 8.91902 0.921608 '
   + '9.19239 1.19497L13.1522 5.15477L9.19239 9.11457C8.91902 9.38794 8.91902 9.83115 9.19239 10.1045C9.46576 10.3779 '
   + '9.90897 10.3779 10.1823 10.1045L14.6371 5.64975Z" fill="currentColor"/></svg>';
-
-function canChangeVolume(video) {
-  const before = video.volume;
-  try {
-    video.volume = before === 0.5 ? 0.4 : 0.5;
-  } catch {
-    return false;
-  }
-  const changed = video.volume !== before;
-  video.volume = before;
-  return changed;
-}
 
 function setupPlayer(root) {
   if (root.dataset.videoPlayerReady) return;
@@ -461,82 +431,10 @@ function setupPlayer(root) {
   });
 
   // ---------- Volume ----------
-  const volumeWorks = canChangeVolume(video);
-  volumeGroup.hidden = !volumeWorks;
-  muteButton.hidden = volumeWorks; // iOS: volume is read-only, only mute works
-
-  // Runs on every volumechange, whatever changed the volume: buttons, slider, keyboard, fullscreen, the browser.
-  function syncVolume() {
-    const level = volumeLevel(video.volume, video.muted); // iOS: always 1, so 100% unmuted and 0% muted
-    const percent = Math.round(level * 100);
-    volumeGroup.style.setProperty('--video-player-volume', level.toFixed(3));
-    volumeSlider.setAttribute('aria-valuenow', String(percent));
-    volumeSlider.setAttribute('aria-valuetext', percent + '%');
-    // aria-disabled (not disabled) at a limit: focus stays on the button, so a held Enter/Space cannot
-    // jump to the other button and reverse the direction; stepVolume ignores activations at the limit.
-    volumeDown.setAttribute('aria-disabled', String(level <= 0));
-    volumeUp.setAttribute('aria-disabled', String(level >= 1));
-    muteButton.setAttribute('aria-pressed', String(video.muted));
-    root.classList.toggle('mod--muted', level <= 0);
-  }
-
-  // Any volume the user picks is meant to be heard, so it also lifts a mute (otherwise the fill would stay at 0).
-  function setVolume(value) {
-    video.volume = Math.min(1, Math.max(0, value));
-    if (video.muted && video.volume > 0) video.muted = false;
-  }
-
-  function stepVolume(direction) {
-    const button = direction < 0 ? volumeDown : volumeUp;
-    if (button.getAttribute('aria-disabled') === 'true') return;
-    const current = volumeLevel(video.volume, video.muted);
-    setVolume(steppedVolume(current, direction * VOLUME_STEP));
-    status.textContent = 'Volume ' + Math.round(video.volume * 100) + '%';
-  }
-
-  volumeDown.addEventListener('click', () => stepVolume(-1));
-  volumeUp.addEventListener('click', () => stepVolume(1));
-
-  // Click or drag anywhere on the chip outside the buttons. The slider covers the whole chip, so the position is
-  // measured on the chip. touch-action: none in the CSS keeps a horizontal drag from scrolling the page.
-  const volumeAt = (event) => {
-    const rect = volumeGroup.getBoundingClientRect();
-    return volumeAtPosition(event.clientX, rect.left, rect.width);
-  };
-  let volumePointer = null;
-  volumeSlider.addEventListener('pointerdown', (event) => {
-    if (event.button > 0) return;
-    volumePointer = event.pointerId;
-    try { volumeSlider.setPointerCapture(event.pointerId); } catch { /* the pointer is already gone */ }
-    setVolume(volumeAt(event));
-    event.preventDefault(); // stops text selection; focus is moved by hand below
-    // A programmatic focus() matches :focus-visible, so a click would show the keyboard ring. focusVisible: false
-    // stops that where it is supported; mod--pointer hides the ring in the other browsers until a key is pressed.
-    volumeSlider.classList.add('mod--pointer');
-    volumeSlider.focus({ preventScroll: true, focusVisible: false });
+  setupVolumeControl(video, {
+    root, group: volumeGroup, slider: volumeSlider, down: volumeDown, up: volumeUp, mute: muteButton, status,
+    levelProperty: '--video-player-volume',
   });
-  volumeSlider.addEventListener('blur', () => volumeSlider.classList.remove('mod--pointer'));
-  volumeSlider.addEventListener('pointermove', (event) => {
-    if (event.pointerId === volumePointer) setVolume(volumeAt(event));
-  });
-  const endVolumeDrag = (event) => { if (event.pointerId === volumePointer) volumePointer = null; };
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => volumeSlider.addEventListener(type, endVolumeDrag));
-
-  volumeSlider.addEventListener('keydown', (event) => {
-    volumeSlider.classList.remove('mod--pointer'); // keyboard use: show the focus ring again
-    const current = volumeLevel(video.volume, video.muted);
-    const moves = {
-      ArrowRight: steppedVolume(current, VOLUME_STEP), ArrowUp: steppedVolume(current, VOLUME_STEP),
-      ArrowLeft: steppedVolume(current, -VOLUME_STEP), ArrowDown: steppedVolume(current, -VOLUME_STEP),
-      Home: 0, End: 1,
-    };
-    if (!(event.key in moves)) return;
-    event.preventDefault();
-    setVolume(moves[event.key]); // screen readers read the new aria-valuetext themselves
-  });
-  muteButton.addEventListener('click', () => { video.muted = !video.muted; });
-  video.addEventListener('volumechange', syncVolume);
-  syncVolume();
 
   // ---------- Fullscreen ----------
   const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;

@@ -79,16 +79,42 @@ Push у `main` → Netlify автоматично деплоїть у production
 - Окремо підключати нічого не треба. `custom.js` завантажує `voice-recorder.js` як модуль, лише коли на сторінці є `[data-voice]`; `custom.css` підключає `voice-recorder.css` через `@import`.
 - Блок зверстаний у Webflow: Home, секція «Voice message» перед футером. Кнопки, поля й форма там є звичайними HTML-елементами (Custom Element). Не замінюй їх на рідну Webflow Form: вона відправить дані у Webflow.
 - Скрипт знаходить елементи за атрибутами `data-voice-*`; без будь-якого обов'язкового він не запускається і пише в консоль, чого бракує. Порядок елементів, класи й обгортки можна міняти.
-- Плеєр, кнопки, форма, таймер і тоуст зʼявляються лише на своєму кроці. До запуску скрипта їх ховає `voice-recorder.css`, далі ними керує скрипт. Атрибут `hidden` у Designer на сайт не впливає (Webflow викидає його при публікації), тож його можна прибрати, щоб бачити і стилізувати елементи. Плеєр це елемент з атрибутом `data-voice-player`, а без нього безпосередній батько цифр `data-voice-current`.
-- `voice__rec_actions` і `voice__actions` на десктопі мають однакову ширину, тому фігура стоїть по центру, навіть коли колонки порожні.
+- Плеєр, кнопки, форма, таймер і тоуст зʼявляються лише на своєму кроці. До запуску скрипта їх ховає `voice-recorder.css`, далі ними керує скрипт. Атрибут `hidden` у Designer на сайт не впливає (Webflow викидає його при публікації), тож його можна прибрати, щоб бачити і стилізувати елементи.
+- `voice__stage` це сітка з однієї колонки: бабл і плеєр (`voice__player`) стоять в одній клітинці (рядок 1, колонка 1), «Record another message» у рядку нижче. Поки запис переглядають (`review`, `sending`), бабл невидимий (`visibility: hidden` у `voice-recorder.css`), але тримає місце, тож блок не стрибає, а плеєр стоїть по центру на його місці (Figma `7563:1771`).
 - Фігура в Designer статична (HTML Embed у `voice__bubble-shape`), скрипт замінює її живою.
 - Тестова сторінка: `/voice-test/`. Унизу є «Test report» зі станами і помилками, його зручно копіювати з телефона.
 
-Зовнішній вигляд (розміри, кольори, відступи, шрифти, hover і focus) задають рідні стилі класів `voice__*` у Webflow. Колір фігури це колір тексту `voice__bubble-shape`, колір хвилі це колір тексту `voice__wave`. У `voice-recorder.css` лежить лише те, чого Webflow не вміє: смужки хвилі, стани, анімація, мінімальні розміри в px, поведінка дотику. Там же змінюються колір програної частини хвилі (`--voice-wave-played-color`), лінії поля з помилкою (`--voice-error`), ширина і розмір тексту тоуста (`.voice__toast`). `voice-test/webflow.css` це копія стилів Webflow для тестової сторінки, на сайт вона не потрапляє.
+Розмітка плеєра (класи як у Webflow; без обовʼязкових атрибутів `data-voice-*` скрипт не стартує і пише `[voice-recorder] Missing elements: ...`):
+
+```
+voice__player [data-voice-player]
+  voice__player-head
+    voice__delete [data-voice-delete]                «Delete and record again»
+    voice__volume [data-voice-volume] role=group     «– Volume +», як у відеоплеєрі
+      voice__volume-slider [data-voice-volume-slider] role=slider tabindex=0 > voice__volume-fill
+      voice__volume-button [data-voice-volume-down], voice__volume-label, voice__volume-button [data-voice-volume-up]
+    voice__mute [data-voice-mute]                    лише на iOS, де гучність не змінюється
+  voice__bar
+    voice__play [data-voice-play] > voice__play-icon
+    voice__timeline
+      voice__track [data-voice-seek] role=slider tabindex=0 > voice__wave [data-voice-wave], voice__playhead
+      voice__duration [data-voice-duration]
+  voice__current-row > voice__current [data-voice-current]   поточний час під плейхедом
+  form voice__review [data-voice-review]
+    voice__field > input voice__input [data-voice-contact], voice__send [data-voice-send] > voice__send-label [data-voice-send-label] + стрілка
+    voice__error [data-voice-contact-error], voice__trap > input [data-voice-website]
+voice__button [data-voice-again]                     «Record another message», крок sent
+```
+
+Скрипт перемикає `mod--playing` і `mod--muted` на `voice__player`, `mod--played` на смужках хвилі, `mod--pointer` на повзунку гучності; задає `--voice-progress` (0..1) на `voice__player`, `--voice-volume` на `voice__volume`, `--voice-time-x` на `voice__current`. Хвиля малюється з рівнів самого запису. Перемотка: клік, перетягування або клавіші (стрілки ±1 с, Page Up/Down ±5 с, Home/End). Гучність: «–»/«+» по 10%, клік або перетягування по чипу, стрілки на повзунку; логіка спільна з відеоплеєром у `volume-control.js`. Після запису фокус переходить на кнопку Play, після «Delete and record again» на бабл, після Undo знову на Play.
+
+Розміри: десктоп як у макеті (ширина плеєра 31.25rem, 500px на 1920). Планшет (≤991, макета немає): та сама композиція, пропорційно до більшого шрифту блоку (ширина 40rem, чипи 2.25rem), з мінімумами 44px для дотику. ≤767: розміри як на десктопі (31.25rem, але не ширше блоку). ≤479: плеєр на всю ширину, шрифт 0.875rem, щоб «Delete and record again» і гучність стали в один рядок (на дуже вузькому екрані гучність переноситься).
+
+Зовнішній вигляд (розміри, кольори, відступи, шрифти, hover і focus) задають рідні стилі класів `voice__*` у Webflow. Колір фігури це колір тексту `voice__bubble-shape`, колір непрограної хвилі це колір тексту `voice__wave`. У `voice-recorder.css` лежить лише те, чого Webflow не вміє: смужки хвилі, позиції за змінними, стани, іконка play/pause, кільце фокуса повзунка, зони дотику 44px, анімація, поведінка дотику. Там же змінюються колір програної частини хвилі (`--voice-wave-played-color`), лінії поля з помилкою (`--voice-error`), ширина і розмір тексту тоуста (`.voice__toast`). `voice-test/webflow.css` це копія стилів Webflow для тестової сторінки, на сайт вона не потрапляє.
 
 Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
 
-Налаштування на секції: `data-voice-max-seconds` (ліміт, типово 180; функція приймає до 185 с), `data-voice-bars` (кількість смужок хвилі), `data-voice-endpoint` (інша адреса функції).
+Налаштування на секції: `data-voice-max-seconds` (ліміт, типово 180; функція приймає до 185 с), `data-voice-bars` (найбільша кількість смужок хвилі, типово 160; зазвичай їх стільки, скільки влазить у ширину), `data-voice-endpoint` (інша адреса функції).
 
 Повідомлення показує тоуст (`data-voice-toast`) угорі екрана. Звичайні зникають через 5 секунд (`TOAST_MS`), «Recording deleted» з кнопкою Undo через 8 (`UNDO_MS`), помилки лишаються до закриття або наступної дії. Помилка в полі контакту показується під полем.
 

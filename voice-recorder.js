@@ -1,6 +1,8 @@
 // Otse.design: voice message block for Webflow. ES module, loaded by custom.js.
 // Markup contract and settings are described in README.md ("Голосові повідомлення").
 
+import { setupVolumeControl } from './volume-control.js';
+
 (function () {
   const root = document.querySelector('[data-voice]');
   if (!root) return;
@@ -15,23 +17,30 @@
   const toast = part('toast');
   const toastText = part('toast-text');
   const toastClose = part('toast-close');
-  const review = part('review');
+  const player = part('player');
+  const playButton = part('play');
+  const seek = part('seek'); // the waveform track, role="slider"
   const wave = part('wave');
-  const seek = part('seek');
   const currentTimeText = part('current');
-  // The attribute is optional: without it the player is the element that holds the current time.
-  const player = part('player') || currentTimeText?.parentElement;
   const durationText = part('duration');
+  const volumeGroup = part('volume');
+  const volumeSlider = part('volume-slider');
+  const volumeDown = part('volume-down');
+  const volumeUp = part('volume-up');
+  const muteButton = part('mute');
+  const review = part('review');
   const contactInput = part('contact');
   const contactError = part('contact-error');
   const honeypot = part('website');
   const sendButton = part('send');
+  const sendLabel = part('send-label') || sendButton; // a separate label keeps the arrow icon next to the text
   const deleteButton = part('delete');
   const undoButton = part('undo');
   const againButton = part('again');
 
-  const required = { bubble, bubbleShape, label, time, status, toast, toastText, toastClose, review, wave, seek, currentTimeText,
-    durationText, contactInput, contactError, sendButton, deleteButton, undoButton, againButton };
+  const required = { bubble, bubbleShape, label, time, status, toast, toastText, toastClose, player, playButton, seek, wave,
+    currentTimeText, durationText, volumeGroup, volumeSlider, volumeDown, volumeUp, muteButton, review, contactInput,
+    contactError, sendButton, deleteButton, undoButton, againButton };
   const missing = Object.keys(required).filter((name) => !required[name]);
   if (missing.length) {
     console.warn(TAG, 'Missing elements:', missing.join(', '));
@@ -40,9 +49,12 @@
 
   const endpoint = root.dataset.voiceEndpoint || new URL('/api/voice-message', import.meta.url).href;
   const maxSeconds = Number(root.dataset.voiceMaxSeconds) || 180;
-  const maxWaveBars = Number(root.dataset.voiceBars) || 64;
+  const maxWaveBars = Number(root.dataset.voiceBars) || 160;
 
-  const MIN_WAVE_STEP = 5; // px per bar; thinner bars look uneven
+  const WAVE_STEP_REM = 0.1727; // bar plus gap, 2.763px in the 1920 mockup, as in the video player
+  const MIN_WAVE_STEP = 3; // px per bar; thinner bars look uneven
+  const SEEK_STEP = 1; // seconds per arrow key on the waveform
+  const PAGE_STEP = 5; // seconds per Page Up / Page Down
   const MIN_SECONDS = 1;
   const COUNTDOWN_SECONDS = 15;
   const TAP_MS = 400; // a shorter press starts hands-free recording
@@ -66,7 +78,7 @@
   let take = null; // recording in progress
   let recording = null; // finished recording: { id, blob, url, seconds, frames }
   let deleted = null; // last deleted recording, kept while its toast is open
-  let press = null; // { at, held, state } of the current pointer press
+  let press = null; // { at, held, duration } of the current pointer press
 
   // ---------- State ----------
 
@@ -79,9 +91,10 @@
     if (message && kind !== 'quiet') showToast(message, { sticky: kind === 'error' });
     else hideToast();
 
+    // The bubble stays in the layout but is hidden by voice-recorder.css while the player is shown in its place.
     const reviewing = next === 'review' || next === 'sending';
     review.hidden = !reviewing;
-    if (player) player.hidden = !reviewing;
+    player.hidden = !reviewing;
     time.hidden = next !== 'recording';
     againButton.hidden = next !== 'sent';
     deleteButton.hidden = !reviewing;
@@ -90,7 +103,7 @@
     sendButton.disabled = sending;
     deleteButton.disabled = sending;
     contactInput.readOnly = sending;
-    sendButton.textContent = sending ? 'Sending…' : 'Send';
+    sendLabel.textContent = sending ? 'Sending…' : 'Send';
     bubble.disabled = next === 'sent' || next === 'unsupported';
 
     updateLabel();
@@ -105,8 +118,8 @@
       ready: 'Hold and tell',
       recording: take && take.handsFree ? 'Tap to stop' : 'Release to stop',
       stopping: 'One moment',
-      review: audio.paused ? 'Play' : 'Pause',
-      sending: audio.paused ? 'Play' : 'Pause',
+      review: 'Hold and tell', // the bubble is hidden while the player is shown
+      sending: 'Hold and tell',
       sent: 'Thank you',
       unsupported: 'No recording here',
     };
@@ -162,7 +175,7 @@
     clearTimeout(toastTimer);
     forgetDeleted();
     if (toast.hidden || toastLeaving) return;
-    if (toast.contains(document.activeElement)) (state === 'sent' ? againButton : bubble).focus({ preventScroll: true });
+    if (toast.contains(document.activeElement)) focusAfterToast().focus({ preventScroll: true });
     toastLeaving = moveToast(1, 0);
     toastLeaving.onfinish = () => {
       toastLeaving.cancel();
@@ -170,6 +183,12 @@
       if (usesPopover) toast.hidePopover();
       toast.hidden = true;
     };
+  }
+
+  function focusAfterToast() {
+    if (state === 'sent') return againButton;
+    if (state === 'review' || state === 'sending') return playButton;
+    return bubble;
   }
 
   // The visitor can take their time while pointing at the toast or using its buttons.
@@ -295,7 +314,6 @@
       frame = 0;
       let levels = null;
       if (state === 'recording') levels = recordFrame(readMic());
-      else if (recording && !audio.paused) levels = frameAt(audio.currentTime);
 
       let moving = false;
       bars.forEach((bar, index) => {
@@ -509,6 +527,9 @@
       seconds: currentTake.seconds,
       frames: currentTake.frames,
     }, currentTake.notice || 'Listen to your message, then send it below.', currentTake.noticeKind);
+    // The bubble that had focus is now hidden; the player takes its place.
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || focused === bubble) playButton.focus({ preventScroll: true });
     emit('recorded', { type: blob.type, size: blob.size, seconds: currentTake.seconds });
   }
 
@@ -545,9 +566,15 @@
     if (!findingDuration) audio.currentTime = 0;
   });
   ['play', 'pause', 'ended'].forEach((name) => audio.addEventListener(name, () => {
-    updateLabel();
-    equalizer.wake();
+    syncPlayState();
+    equalizer.wake(); // its frame loop moves the playhead while the audio plays
   }));
+
+  function syncPlayState() {
+    const playing = !audio.paused && !audio.ended;
+    playButton.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    player.classList.toggle('mod--playing', playing);
+  }
 
   function togglePlayback() {
     if (!audio.paused) {
@@ -567,14 +594,16 @@
     recording = nextRecording;
     audio.src = recording.url;
     durationText.textContent = formatTime(recording.seconds);
-    seek.max = recording.seconds.toFixed(2);
+    seek.setAttribute('aria-valuemax', String(Math.floor(recording.seconds)));
     setState('review', message, kind);
     drawWave(); // needs the panel visible to know its width
     updateProgress(0);
   }
 
   function drawWave() {
-    const barCount = Math.min(maxWaveBars, Math.max(1, Math.floor(wave.clientWidth / MIN_WAVE_STEP)));
+    const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const step = Math.max(MIN_WAVE_STEP, WAVE_STEP_REM * rootSize);
+    const barCount = Math.min(maxWaveBars, Math.max(1, Math.floor(wave.clientWidth / step)));
     const loudness = (levels) => levels.reduce((sum, level) => sum + level, 0) / levels.length;
     const secondsPerBar = recording.seconds / barCount;
     const peaks = Array.from({ length: barCount }, (_, index) => {
@@ -596,15 +625,92 @@
 
   function updateProgress(forcedSeconds) {
     if (!recording || findingDuration) return;
-    const seconds = Math.min(recording.seconds, forcedSeconds === undefined ? audio.currentTime : forcedSeconds);
-    const playedBars = Math.round((seconds / recording.seconds) * wave.children.length);
+    const total = recording.seconds;
+    const seconds = Math.min(total, Math.max(0, forcedSeconds === undefined ? audio.currentTime : forcedSeconds));
+    const progress = total ? seconds / total : 0;
+    player.style.setProperty('--voice-progress', progress.toFixed(5)); // moves the playhead
+    const playedBars = Math.round(progress * wave.children.length);
     Array.from(wave.children).forEach((bar, index) => {
-      bar.classList.toggle('is-played', index < playedBars);
+      bar.classList.toggle('mod--played', index < playedBars);
     });
-    seek.value = seconds;
-    seek.setAttribute('aria-valuetext', formatTime(seconds) + ' of ' + formatTime(recording.seconds));
-    currentTimeText.textContent = formatTime(seconds);
+    const text = formatTime(seconds);
+    if (currentTimeText.textContent !== text) currentTimeText.textContent = text;
+    seek.setAttribute('aria-valuenow', String(Math.floor(seconds)));
+    seek.setAttribute('aria-valuetext', text + ' of ' + formatTime(total));
+    placeCurrentTime(progress);
   }
+
+  // The current time hangs under the playhead and stays inside the player at both ends.
+  function placeCurrentTime(progress) {
+    const row = currentTimeText.parentElement;
+    const rowBox = row.getBoundingClientRect();
+    const trackBox = seek.getBoundingClientRect();
+    const left = trackBox.left - rowBox.left + progress * trackBox.width;
+    const x = Math.min(Math.max(0, left), Math.max(0, rowBox.width - currentTimeText.offsetWidth));
+    currentTimeText.style.setProperty('--voice-time-x', x.toFixed(1) + 'px');
+  }
+
+  // ---------- Seeking: click, drag or keys on the waveform ----------
+
+  function seekTo(seconds) {
+    if (!recording || findingDuration) return;
+    const target = Math.min(recording.seconds, Math.max(0, seconds));
+    try {
+      audio.currentTime = target;
+    } catch (error) {
+      console.warn(TAG, 'Seeking failed:', error);
+    }
+    updateProgress(target);
+  }
+
+  function secondsAt(clientX) {
+    const box = seek.getBoundingClientRect();
+    const ratio = box.width ? (clientX - box.left) / box.width : 0;
+    return Math.min(1, Math.max(0, ratio)) * recording.seconds;
+  }
+
+  let seekPointer = null;
+  seek.addEventListener('pointerdown', (event) => {
+    if (!recording || event.button > 0) return;
+    seekPointer = event.pointerId;
+    try { seek.setPointerCapture(event.pointerId); } catch (error) { /* the pointer is already gone */ }
+    seekTo(secondsAt(event.clientX));
+    event.preventDefault(); // stops text selection; focus is moved by hand
+    seek.focus({ preventScroll: true });
+  });
+  seek.addEventListener('pointermove', (event) => {
+    if (event.pointerId === seekPointer) seekTo(secondsAt(event.clientX));
+  });
+  const endSeek = (event) => { if (event.pointerId === seekPointer) seekPointer = null; };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => seek.addEventListener(type, endSeek));
+
+  seek.addEventListener('keydown', (event) => {
+    if (!recording) return;
+    const now = Math.min(recording.seconds, audio.currentTime);
+    const moves = {
+      ArrowRight: now + SEEK_STEP, ArrowUp: now + SEEK_STEP,
+      ArrowLeft: now - SEEK_STEP, ArrowDown: now - SEEK_STEP,
+      PageUp: now + PAGE_STEP, PageDown: now - PAGE_STEP,
+      Home: 0, End: recording.seconds,
+    };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    seekTo(moves[event.key]);
+  });
+
+  // The number of bars and the place of the current time follow the player's width.
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      if (!recording || player.hidden) return;
+      drawWave();
+      updateProgress();
+    }).observe(player);
+  }
+
+  setupVolumeControl(audio, {
+    root: player, group: volumeGroup, slider: volumeSlider, down: volumeDown, up: volumeUp, mute: muteButton, status,
+    levelProperty: '--voice-volume',
+  });
 
   function closePlayer() {
     audio.pause();
@@ -637,7 +743,7 @@
     const restored = deleted;
     deleted = null;
     openReview(restored, 'Your recording is back.');
-    bubble.focus({ preventScroll: true });
+    playButton.focus({ preventScroll: true });
   }
 
   // ---------- Sending ----------
@@ -721,7 +827,7 @@
 
   bubble.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !event.isPrimary) return;
-    press = { at: performance.now(), held: true, duration: 0, state };
+    press = { at: performance.now(), held: true, duration: 0 };
     if (state !== 'idle' && state !== 'ready') return;
     bubble.setPointerCapture(event.pointerId);
     begin(press);
@@ -746,11 +852,8 @@
   bubble.addEventListener('pointercancel', endPress);
 
   bubble.addEventListener('click', (event) => {
-    const fromPointer = event.detail > 0;
-    // The click that ends a recording must not also start playback.
-    if (fromPointer && (!press || (press.state !== 'review' && press.state !== 'sending'))) return;
-    if (state === 'review' || state === 'sending') togglePlayback();
-    else if (state === 'recording') stopRecording();
+    if (event.detail > 0) return; // pointer presses are handled by pointerdown and pointerup
+    if (state === 'recording') stopRecording();
     else begin({ held: false, duration: 0 }); // keyboard and screen readers record hands-free
   });
   bubble.addEventListener('keydown', (event) => {
@@ -769,11 +872,7 @@
 
   if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', equalizer.wake);
 
-  seek.addEventListener('input', () => {
-    if (!recording) return;
-    audio.currentTime = Number(seek.value);
-    updateProgress(Number(seek.value));
-  });
+  playButton.addEventListener('click', togglePlayback);
 
   review.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -790,6 +889,7 @@
 
   toast.hidden = true;
   showContactError('');
+  syncPlayState();
   if (canRecord) {
     setState('idle');
   } else {
