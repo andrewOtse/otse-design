@@ -5,7 +5,7 @@
    mod--pointer on .voice__volume-slider; it sets --voice-progress (0..1) on .voice__player, --voice-volume (0..1) on
    .voice__volume and --voice-time-x (px) on .voice__current.
    The default look of the elements inside .voice__stage that the Style panel cannot set (bubble SVG fill, digit widths,
-   play triangle, wave bars, volume level and playhead drawn from the variables above, field font size) lives in the HTML Embed
+   pause shape hidden, wave bars, volume fill width and playhead from the variables above, field font size) lives in the HTML Embed
    "voice-stage-styles" on the Home page, so the Designer shows it. A copy is inlined in voice-test/index.html. */
 
 .voice {
@@ -61,11 +61,14 @@
   animation: voice-enter 0.5s var(--voice-ease);
 }
 
-/* Pause: two bars, as in the mockup (Figma 7563:1756). The Style panel has no clip-path or gradient by JS state;
-   the default triangle is in the "voice-stage-styles" embed. */
-.voice__player.mod--playing .voice__play-icon {
-  background: linear-gradient(to right, var(--black, #000) 0 22.3%, transparent 22.3% 77.7%, var(--black, #000) 77.7%);
-  clip-path: none;
+/* Pause: two bars, as in the mockup (Figma 7563:1756). The icon is an SVG in the voice__play-icon embed with both
+   shapes; the JS state class swaps them, which the Style panel cannot do inside an embed. */
+.voice__player.mod--playing .voice__play-shape {
+  display: none;
+}
+
+.voice__player.mod--playing .voice__pause-shape {
+  display: inline;
 }
 
 /* JS-state class on the bars the script creates (their default look is in the "voice-stage-styles" embed). */
@@ -87,8 +90,8 @@
   -webkit-user-select: none;
 }
 
-/* The ring is a layer above the slider's khaki level (a gradient from the "voice-stage-styles" embed); it is hidden
-   after a click (mod--pointer) and shown again on a key press. Content and JS-state selectors. */
+/* The slider's own child (the khaki voice__volume-fill embed) would cover an outline, so the ring is a layer above
+   the fill; it is hidden after a click (mod--pointer) and shown again on a key press. Content and JS-state selectors. */
 .voice__volume-slider:focus-visible {
   outline: none;
 }

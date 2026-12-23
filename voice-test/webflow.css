@@ -157,6 +157,15 @@
   inset: 0;
 }
 
+.voice__volume-fill {
+  pointer-events: none;
+  background-color: #a5aa93;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
 .voice__volume-button {
   z-index: 1;
   color: var(--black);
@@ -242,7 +251,7 @@
 }
 
 .voice__play-icon {
-  background-color: var(--black);
+  color: var(--black);
   width: .8515rem;
   height: 1.1119rem;
   display: block;

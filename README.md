@@ -91,11 +91,11 @@ voice__player [data-voice-player]
   voice__player-head
     voice__delete [data-voice-delete]                «Delete and record again»
     voice__volume [data-voice-volume] role=group     «– Volume +», як у відеоплеєрі
-      voice__volume-slider [data-voice-volume-slider] role=slider tabindex=0   рівень гучності це градієнт хакі на ньому самому
+      voice__volume-slider [data-voice-volume-slider] role=slider tabindex=0 > voice__volume-fill (HTML Embed з порожнім SVG, хакі)
       voice__volume-button [data-voice-volume-down], voice__volume-label, voice__volume-button [data-voice-volume-up]
     voice__mute [data-voice-mute]                    лише на iOS, де гучність не змінюється
   voice__bar
-    voice__play [data-voice-play] > voice__play-icon
+    voice__play [data-voice-play] > voice__play-icon (HTML Embed з SVG: voice__play-shape і voice__pause-shape)
     voice__timeline
       voice__track [data-voice-seek] role=slider tabindex=0 > voice__wave [data-voice-wave]   плейхед це ::after трека
       voice__duration [data-voice-duration]
@@ -110,7 +110,7 @@ voice__button [data-voice-again]                     «Record another message»,
 
 Розміри: десктоп як у макеті (ширина плеєра 31.25rem, 500px на 1920). Планшет (≤991, макета немає): та сама композиція, пропорційно до більшого шрифту блоку (ширина 44rem, щоб «Delete and record again» і гучність стали в один рядок, чипи 2.25rem), з мінімумами 44px для дотику. ≤767: розміри як на десктопі (31.25rem, але не ширше блоку). ≤479: плеєр на всю ширину, шрифт 0.875rem. На телефонах, де «Delete and record again» і гучність не вміщаються в один рядок (зокрема на ширині 375 px і менше), гучність переноситься на другий.
 
-Зовнішній вигляд (розміри, кольори, відступи, шрифти, hover і focus) задають рідні стилі класів `voice__*` у Webflow. Колір фігури це колір тексту `voice__bubble-shape`, колір непрограної хвилі це колір тексту `voice__wave`. Те, чого Style panel не вміє, лежить у двох місцях. Дефолтний вигляд елементів усередині `voice__stage` (заливка SVG бабла, однакова ширина цифр, трикутник play, смужки хвилі, плейхед (`::after` на `voice__track`), рівень гучності (градієнт на `voice__volume-slider`) і позиція поточного часу за змінними, розмір шрифту поля) живе в HTML Embed «voice-stage-styles» на сторінці Home, щоб Designer показував блок готовим; його копія вбудована у `voice-test/index.html`, правити треба обидва місця. У `voice-recorder.css` лишаються стани (pause, програна частина хвилі, Mute, вимкнені кнопки, помилка поля, прихований бабл під час перегляду), кільце фокуса повзунка, зони дотику 44px, анімація, поведінка дотику і тоуст. Там же змінюються колір програної частини хвилі (`--voice-wave-played-color`), лінії поля з помилкою (`--voice-error`), ширина і розмір тексту тоуста (`.voice__toast`). `voice-test/webflow.css` це копія стилів Webflow для тестової сторінки, на сайт вона не потрапляє.
+Зовнішній вигляд (розміри, кольори, відступи, шрифти, hover і focus) задають рідні стилі класів `voice__*` у Webflow. Колір фігури це колір тексту `voice__bubble-shape`, колір непрограної хвилі це колір тексту `voice__wave`. Те, чого Style panel не вміє, лежить у двох місцях. Дефолтний вигляд елементів усередині `voice__stage` (заливка SVG бабла, однакова ширина цифр, схована форма pause в іконці, смужки хвилі, плейхед (`::after` на `voice__track`), ширина заливки гучності й позиція поточного часу за змінними, розмір шрифту поля). Designer роздуває порожні елементи приблизно до 75×75 px, тому іконка play і заливка гучності це HTML Embed з SVG усередині, а плейхед це псевдоелемент. Колір іконки це колір тексту `voice__play-icon` живе в HTML Embed «voice-stage-styles» на сторінці Home, щоб Designer показував блок готовим; його копія вбудована у `voice-test/index.html`, правити треба обидва місця. У `voice-recorder.css` лишаються стани (pause, програна частина хвилі, Mute, вимкнені кнопки, помилка поля, прихований бабл під час перегляду), кільце фокуса повзунка, зони дотику 44px, анімація, поведінка дотику і тоуст. Там же змінюються колір програної частини хвилі (`--voice-wave-played-color`), лінії поля з помилкою (`--voice-error`), ширина і розмір тексту тоуста (`.voice__toast`). `voice-test/webflow.css` це копія стилів Webflow для тестової сторінки, на сайт вона не потрапляє.
 
 Поточний стан лежить в атрибуті `data-voice-state` (`idle`, `requesting`, `ready`, `recording`, `stopping`, `review`, `sending`, `sent`, `unsupported`), за ним можна стилізувати будь-який елемент.
 

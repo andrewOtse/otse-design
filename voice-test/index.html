@@ -40,19 +40,9 @@
 <!-- Copy of the HTML Embed "voice-stage-styles" on the Webflow Home page (in the Body, after the head CSS). Keep in sync. -->
 <div class="w-embed"><style>
 /* Voice block (.voice__stage): default look of what the Style panel cannot set. Here, not in voice-recorder.css,
-   so the Designer shows it. States, animation, focus and touch behaviour stay in voice-recorder.css on Netlify. */
-
-/* The Designer gives elements without children a minimum size of about 75 x 75px so they can be selected; it
-   beats their own width and height. These are empty by design (icon, slider layer, wave the script fills, error
-   line), so the minimum is cancelled. Nothing changes on the site, where they have no minimum anyway.
-   !important because the Designer's rule is not ours; set no min-width or min-height on these classes. */
-.voice__play-icon,
-.voice__volume-slider,
-.voice__wave,
-.voice__error {
-  min-width: 0 !important;
-  min-height: 0 !important;
-}
+   so the Designer shows it. States, animation, focus and touch behaviour stay in voice-recorder.css on Netlify.
+   The Designer blows elements without children up to about 75 x 75px, so the play icon and the volume fill are
+   HTML Embeds with an SVG inside, and the playhead is a pseudo-element. */
 
 /* SVG fill: the shape takes the text colour of voice__bubble-shape. */
 .voice__bubble-shape svg {
@@ -70,9 +60,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Play icon: a triangle (no clip-path in the Style panel). The pause icon is a state in voice-recorder.css. */
-.voice__play-icon {
-  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+/* Play icon (an SVG in the voice__play-icon embed, colour = its text colour): the triangle shows, the pause bars
+   wait for the playing state in voice-recorder.css. Classes inside an embed's SVG cannot be styled in the panel. */
+.voice__pause-shape {
+  display: none;
 }
 
 /* Wave bars the script creates: one per slice of the recording, its loudness in --voice-level (0..1). */
@@ -83,16 +74,14 @@
   background: currentColor;
 }
 
-/* Volume level: a khaki gradient on the slider up to --voice-volume (0..1, set by the script on voice__volume).
-   A gradient, not a child element: the Designer blows up empty elements, and the Style panel takes no variable
-   inside a gradient. The rest stays transparent, so the grey of voice__volume shows. */
-.voice__volume-slider {
-  background-image: linear-gradient(to right, var(--green, #a5aa93) calc(var(--voice-volume, 1) * 100%), transparent 0);
+/* Volume level: the voice__volume-fill embed (khaki, absolute in the Style panel) is as wide as --voice-volume
+   (0..1, set by the script on voice__volume); the panel takes no variable inside calc(). */
+.voice__volume-fill {
+  width: calc(var(--voice-volume, 1) * 100%);
 }
 
 /* Playhead: a 2px grey line over the wave at --voice-progress (0..1, set by the script on voice__player).
-   A pseudo-element (content is CSS only), so there is no empty element for the Designer to blow up.
-   voice__track is position: relative in Webflow. */
+   A pseudo-element (content is CSS only). voice__track is position: relative in Webflow. */
 .voice__track::after {
   content: "";
   position: absolute;
@@ -141,7 +130,7 @@
         <button class="voice__delete" type="button" data-voice-delete hidden>Delete and record again</button>
         <div class="voice__volume" data-voice-volume role="group" aria-label="Volume">
           <span class="voice__volume-slider" data-voice-volume-slider role="slider" tabindex="0" aria-label="Volume"
-            aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%"></span>
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%"><div class="voice__volume-fill w-embed"><svg width="100%" height="100%" aria-hidden="true" focusable="false" style="display:block"></svg></div></span>
           <button class="voice__volume-button" type="button" data-voice-volume-down aria-label="Volume down">–</button>
           <span class="voice__volume-label" aria-hidden="true">Volume</span>
           <button class="voice__volume-button" type="button" data-voice-volume-up aria-label="Volume up">+</button>
@@ -149,7 +138,7 @@
         <button class="voice__mute" type="button" data-voice-mute aria-pressed="false" hidden>Mute</button>
       </div>
       <div class="voice__bar">
-        <button class="voice__play" type="button" data-voice-play aria-label="Play"><span class="voice__play-icon" aria-hidden="true"></span></button>
+        <button class="voice__play" type="button" data-voice-play aria-label="Play"><div class="voice__play-icon w-embed"><svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" fill="currentColor" aria-hidden="true" focusable="false" style="display:block"><polygon class="voice__play-shape" points="10,0 100,50 10,100"/><g class="voice__pause-shape"><rect width="22.3" height="100"/><rect x="77.7" width="22.3" height="100"/></g></svg></div></button>
         <div class="voice__timeline">
           <div class="voice__track" data-voice-seek role="slider" tabindex="0" aria-label="Playback position"
             aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 of 0:00">
