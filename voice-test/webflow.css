@@ -572,6 +572,10 @@
     width: 31.25rem;
   }
 
+  .voice__player-head {
+    margin-bottom: .5rem;
+  }
+
   .voice__volume,
   .voice__mute,
   .voice__current-row,

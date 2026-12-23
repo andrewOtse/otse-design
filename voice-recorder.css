@@ -38,6 +38,14 @@
   visibility: hidden;
 }
 
+/* JS-state attribute selector: for 0.7 s after the bubble and the player swap places (data-voice-guard, see guardSwap
+   in voice-recorder.js), the newly shown player, form and "Record another message" ignore the pointer, so the second
+   tap of a double-tap cannot press a control or focus the contact field. The bubble and the toast are guarded in JS
+   only: the toast is a popover, and a tap passing through it would reach the page below. */
+.voice[data-voice-guard] :is([data-voice-player], [data-voice-review], [data-voice-again]) {
+  pointer-events: none;
+}
+
 /* SVG fill: the shape takes the text colour of voice__bubble-shape. */
 .voice__bubble-shape svg {
   display: block;
@@ -175,7 +183,9 @@
 
 /* ---------- Touch: every control at least 44px ---------- */
 /* The chips stay 28px high as in the mockup; an empty ::after (content is CSS only) stretches the hit area to 44px
-   above and below. The volume slider gets the same strip under its buttons. */
+   above and below. The volume slider gets the same strip under its buttons. The 8px reach must not cover a neighbour:
+   on phones, where the volume chip can wrap onto its own row, voice__player-head has an 8px (0.5rem) bottom margin in
+   Webflow, and its 0.5rem row gap keeps the chip clear of Delete above. */
 @media screen and (max-width: 991px) {
   .voice__volume-button::after,
   .voice__volume-slider::before,

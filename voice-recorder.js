@@ -62,7 +62,7 @@ import { setupVolumeControl } from './volume-control.js';
   const READY_MS = 30000; // how long an unused microphone stays open
   const TOAST_MS = 5000;
   const UNDO_MS = 8000;
-  const DELETE_GUARD_MS = 700; // longer than a double-click or double-tap
+  const SWAP_GUARD_MS = 700; // longer than a double-click or double-tap
   const SEND_TIMEOUT_MS = 60000;
   const CONTACT_MESSAGE = 'Enter an email or a Telegram username, like @name.';
 
@@ -80,13 +80,14 @@ import { setupVolumeControl } from './volume-control.js';
   let recording = null; // finished recording: { id, blob, url, seconds, frames }
   let deleted = null; // last deleted recording, kept while its toast is open
   let press = null; // { at, held, duration } of the current pointer press
-  let ignorePressUntil = 0; // the bubble appears under the pointer that pressed Delete
+  let guardUntil = 0; // pointer presses are ignored until then, see guardSwap()
 
   // ---------- State ----------
 
   // The message goes to a toast. kind: 'info' closes by itself, 'error' waits for the visitor,
   // 'quiet' is for screen readers only, when the block already shows the same thing.
   function setState(next, message, kind) {
+    if (state && sideOf(next) !== sideOf(state)) guardSwap();
     state = next;
     root.dataset.voiceState = next;
     status.textContent = message || '';
@@ -112,6 +113,37 @@ import { setupVolumeControl } from './volume-control.js';
     equalizer.wake();
     emit('statechange', { state: next, message: message || '' });
   }
+
+  // What the block shows in its main cell: the bubble, the player, or the bubble with "Record another message".
+  function sideOf(someState) {
+    if (someState === 'review' || someState === 'sending') return 'player';
+    return someState === 'sent' ? 'sent' : 'bubble';
+  }
+
+  // A new side appears under the pointer that made it appear: the second click of a double-click or double-tap
+  // that stopped a recording would land on Play, Delete or Send; the second click on Delete or on
+  // "Record another message" would start the mic; the second tap on Delete would hit Undo in the new toast.
+  // For a moment, pointer presses and clicks anywhere in the block, toast included, do nothing. Keyboard clicks
+  // (detail 0) still work, so focus moved to Play can be used at once. voice-recorder.css also turns off
+  // pointer events on the player and form while data-voice-guard is set, so a tap cannot focus the contact field.
+  let guardTimer = 0;
+  function guardSwap() {
+    guardUntil = performance.now() + SWAP_GUARD_MS;
+    root.dataset.voiceGuard = '';
+    clearTimeout(guardTimer);
+    guardTimer = setTimeout(endGuard, SWAP_GUARD_MS);
+  }
+
+  function endGuard() {
+    const left = guardUntil - performance.now();
+    if (left > 0) {
+      guardTimer = setTimeout(endGuard, left);
+      return;
+    }
+    delete root.dataset.voiceGuard;
+  }
+
+  const guarded = () => performance.now() < guardUntil;
 
   function updateLabel() {
     const labels = {
@@ -567,7 +599,7 @@ import { setupVolumeControl } from './volume-control.js';
   audio.addEventListener('ended', () => {
     if (!findingDuration) audio.currentTime = 0;
   });
-  ['play', 'pause', 'ended'].forEach((name) => audio.addEventListener(name, () => {
+  ['play', 'pause', 'ended', 'emptied'].forEach((name) => audio.addEventListener(name, () => {
     syncPlayState();
     equalizer.wake(); // its frame loop moves the playhead while the audio plays
   }));
@@ -595,6 +627,7 @@ import { setupVolumeControl } from './volume-control.js';
   function openReview(nextRecording, message, kind) {
     recording = nextRecording;
     audio.src = recording.url;
+    syncPlayState(); // a new source never starts playing by itself
     durationText.textContent = formatTime(recording.seconds);
     seek.setAttribute('aria-valuemax', String(Math.floor(recording.seconds)));
     setState('review', message, kind);
@@ -719,6 +752,8 @@ import { setupVolumeControl } from './volume-control.js';
     audio.removeAttribute('src');
     audio.load();
     findingDuration = false;
+    // load() can drop the pause event, so the button would keep showing Pause.
+    syncPlayState();
   }
 
   // ---------- Delete and undo ----------
@@ -738,7 +773,6 @@ import { setupVolumeControl } from './volume-control.js';
     status.textContent = 'Recording deleted.';
     showToast('Recording deleted.', { duration: UNDO_MS, undo: true });
     bubble.focus({ preventScroll: true });
-    ignorePressUntil = performance.now() + DELETE_GUARD_MS;
   }
 
   function undoDelete() {
@@ -828,14 +862,22 @@ import { setupVolumeControl } from './volume-control.js';
 
   // ---------- Events ----------
 
+  // Capture phase on the block, so no control below sees a press made during guardSwap().
+  // Each ignored press restarts the wait, so a burst of clicks never gets through.
+  root.addEventListener('pointerdown', (event) => {
+    if (!guarded()) return;
+    guardSwap();
+    event.preventDefault(); // also stops the mouse from focusing a field
+    event.stopPropagation();
+  }, true);
+  root.addEventListener('click', (event) => {
+    if (!guarded() || event.detail === 0) return; // detail 0: Enter, Space or a screen reader
+    event.preventDefault(); // a submit button must not send the form
+    event.stopPropagation();
+  }, true);
+
   bubble.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !event.isPrimary) return;
-    // The second click of a double-click on Delete would start the mic and drop the recording Undo brings back.
-    // Each ignored press restarts the wait, so a burst of clicks never gets through.
-    if (performance.now() < ignorePressUntil) {
-      ignorePressUntil = performance.now() + DELETE_GUARD_MS;
-      return;
-    }
     press = { at: performance.now(), held: true, duration: 0 };
     if (state !== 'idle' && state !== 'ready') return;
     bubble.setPointerCapture(event.pointerId);
