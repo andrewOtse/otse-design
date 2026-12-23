@@ -62,6 +62,7 @@ import { setupVolumeControl } from './volume-control.js';
   const READY_MS = 30000; // how long an unused microphone stays open
   const TOAST_MS = 5000;
   const UNDO_MS = 8000;
+  const DELETE_GUARD_MS = 700; // longer than a double-click or double-tap
   const SEND_TIMEOUT_MS = 60000;
   const CONTACT_MESSAGE = 'Enter an email or a Telegram username, like @name.';
 
@@ -79,6 +80,7 @@ import { setupVolumeControl } from './volume-control.js';
   let recording = null; // finished recording: { id, blob, url, seconds, frames }
   let deleted = null; // last deleted recording, kept while its toast is open
   let press = null; // { at, held, duration } of the current pointer press
+  let ignorePressUntil = 0; // the bubble appears under the pointer that pressed Delete
 
   // ---------- State ----------
 
@@ -736,6 +738,7 @@ import { setupVolumeControl } from './volume-control.js';
     status.textContent = 'Recording deleted.';
     showToast('Recording deleted.', { duration: UNDO_MS, undo: true });
     bubble.focus({ preventScroll: true });
+    ignorePressUntil = performance.now() + DELETE_GUARD_MS;
   }
 
   function undoDelete() {
@@ -827,6 +830,12 @@ import { setupVolumeControl } from './volume-control.js';
 
   bubble.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !event.isPrimary) return;
+    // The second click of a double-click on Delete would start the mic and drop the recording Undo brings back.
+    // Each ignored press restarts the wait, so a burst of clicks never gets through.
+    if (performance.now() < ignorePressUntil) {
+      ignorePressUntil = performance.now() + DELETE_GUARD_MS;
+      return;
+    }
     press = { at: performance.now(), held: true, duration: 0 };
     if (state !== 'idle' && state !== 'ready') return;
     bubble.setPointerCapture(event.pointerId);
@@ -873,6 +882,10 @@ import { setupVolumeControl } from './volume-control.js';
   if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', equalizer.wake);
 
   playButton.addEventListener('click', togglePlayback);
+  // Focus moves to Play when a recording stops; a key still held from stopping it must not start playback.
+  playButton.addEventListener('keydown', (event) => {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+  });
 
   review.addEventListener('submit', (event) => {
     event.preventDefault();
