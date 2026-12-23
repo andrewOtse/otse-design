@@ -593,6 +593,8 @@ import { setupVolumeControl } from './volume-control.js';
   audio.addEventListener('ended', () => {
     if (!findingDuration) audio.currentTime = 0;
   });
+  // The playhead line stays hidden until the recording is first played or sought (voice-recorder.css).
+  audio.addEventListener('play', () => player.classList.add('mod--started'));
   ['play', 'pause', 'ended', 'emptied'].forEach((name) => audio.addEventListener(name, () => {
     syncPlayState();
     equalizer.wake(); // its frame loop moves the playhead while the audio plays
@@ -621,6 +623,7 @@ import { setupVolumeControl } from './volume-control.js';
   function openReview(nextRecording, message, kind) {
     recording = nextRecording;
     audio.src = recording.url;
+    player.classList.remove('mod--started'); // a new recording hides the playhead again
     syncPlayState(); // a new source never starts playing by itself
     durationText.textContent = formatTime(recording.seconds);
     seek.setAttribute('aria-valuemax', String(Math.floor(recording.seconds)));
@@ -684,6 +687,7 @@ import { setupVolumeControl } from './volume-control.js';
   function seekTo(seconds) {
     if (!recording || findingDuration) return;
     const target = Math.min(recording.seconds, Math.max(0, seconds));
+    player.classList.add('mod--started');
     try {
       audio.currentTime = target;
     } catch (error) {
