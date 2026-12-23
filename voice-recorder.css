@@ -1,9 +1,9 @@
 /* Otse.design: voice message block, only what Webflow cannot style.
    Size, colour, type and spacing of the elements are native Webflow styles of the voice__* classes.
    Loaded by custom.css. Markup contract: README.md
-   The script toggles mod--playing and mod--muted on .voice__player, mod--played on the wave bars it creates and
-   mod--pointer on .voice__volume-slider; it sets --voice-progress (0..1) on .voice__player, --voice-volume (0..1) on
-   .voice__volume and --voice-time-x (px) on .voice__current.
+   The script toggles mod--playing and mod--muted (volume at 0) on .voice__player, mod--played on the wave bars it
+   creates and mod--pointer on .voice__volume-slider; it sets --voice-progress (0..1) on .voice__player, --voice-volume
+   (0..1) on .voice__volume and --voice-time-x (px) on .voice__current.
    The default look of the elements inside .voice__stage that the Style panel cannot set (bubble SVG fill, digit widths,
    pause shape hidden, wave bars, volume fill width and playhead from the variables above, field font size) lives in the HTML Embed
    "voice-stage-styles" on the Home page, so the Designer shows it. A copy is inlined in voice-test/index.html. */
@@ -20,7 +20,7 @@
 
 /* Until the script sets a state, hide what belongs to later steps, so nothing flashes on page load.
    Webflow drops an empty hidden attribute when it publishes, so the attribute alone is not enough. */
-.voice:not([data-voice-state]) :is([data-voice-time], [data-voice-player], [data-voice-again],
+.voice:not([data-voice-state]) :is([data-voice-time], [data-voice-player],
   [data-voice-review], [data-voice-contact-error], [data-voice-toast]) {
   display: none !important;
 }
@@ -42,10 +42,10 @@
 }
 
 /* JS-state attribute selector: for 0.7 s after the bubble and the player swap places (data-voice-guard, see guardSwap
-   in voice-recorder.js), the newly shown player, form and "Record another message" ignore the pointer, so the second
-   tap of a double-tap cannot press a control or focus the contact field. The bubble and the toast are guarded in JS
+   in voice-recorder.js), the newly shown player and form ignore the pointer, so the second tap of a double-tap cannot
+   press a control or focus the contact field. The bubble and the toast are guarded in JS
    only: the toast is a popover, and a tap passing through it would reach the page below. */
-.voice[data-voice-guard] :is([data-voice-player], [data-voice-review], [data-voice-again]) {
+.voice[data-voice-guard] :is([data-voice-player], [data-voice-review]) {
   pointer-events: none;
 }
 
@@ -113,10 +113,6 @@
   cursor: default;
 }
 
-.voice__mute[aria-pressed="true"] {
-  background-color: var(--green, #a5aa93);
-}
-
 /* ---------- Form ---------- */
 .voice__input {
   user-select: text;
@@ -130,14 +126,12 @@
 
 .voice__bubble:disabled,
 .voice__send:disabled,
-.voice__delete:disabled,
-.voice__button:disabled {
+.voice__delete:disabled {
   cursor: default;
 }
 
 .voice__send:disabled,
-.voice__delete:disabled,
-.voice__button:disabled {
+.voice__delete:disabled {
   opacity: 0.5;
 }
 
@@ -149,7 +143,6 @@
 @media screen and (max-width: 991px) {
   .voice__volume-button::after,
   .voice__volume-slider::before,
-  .voice__mute::after,
   .voice__send::after {
     content: "";
     position: absolute;

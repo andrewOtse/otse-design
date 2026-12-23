@@ -40,13 +40,14 @@ export function canChangeVolume(media) {
 
 // Wires the chip to an <audio> or <video>.
 // parts: root (gets mod--muted), group (the chip, gets the level custom property), slider (role="slider" layer under
-// the whole chip), down, up (the –/+ buttons), mute (the iOS fallback button), status (role="status" for the
+// the whole chip), down, up (the –/+ buttons), mute (optional iOS fallback button; without it the chip is just
+// hidden where the volume cannot change), status (role="status" for the
 // announcements of the –/+ buttons), levelProperty (custom property name, 0..1, for the khaki fill width).
 // The slider gets mod--pointer while it was focused by a click or tap rather than the keyboard.
 export function setupVolumeControl(media, { root, group, slider, down, up, mute, status, levelProperty }) {
   const volumeWorks = canChangeVolume(media);
   group.hidden = !volumeWorks;
-  mute.hidden = volumeWorks;
+  if (mute) mute.hidden = volumeWorks;
 
   // Runs on every volumechange, whatever changed the volume: buttons, slider, keyboard, fullscreen, the browser.
   function sync() {
@@ -59,7 +60,7 @@ export function setupVolumeControl(media, { root, group, slider, down, up, mute,
     // jump to the other button and reverse the direction; stepVolume ignores activations at the limit.
     down.setAttribute('aria-disabled', String(level <= 0));
     up.setAttribute('aria-disabled', String(level >= 1));
-    mute.setAttribute('aria-pressed', String(media.muted));
+    if (mute) mute.setAttribute('aria-pressed', String(media.muted));
     root.classList.toggle('mod--muted', level <= 0);
   }
 
@@ -117,7 +118,7 @@ export function setupVolumeControl(media, { root, group, slider, down, up, mute,
     event.preventDefault();
     setVolume(moves[event.key]); // screen readers read the new aria-valuetext themselves
   });
-  mute.addEventListener('click', () => { media.muted = !media.muted; });
+  if (mute) mute.addEventListener('click', () => { media.muted = !media.muted; });
   media.addEventListener('volumechange', sync);
   sync();
   return { sync };

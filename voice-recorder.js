@@ -27,7 +27,6 @@ import { setupVolumeControl } from './volume-control.js';
   const volumeSlider = part('volume-slider');
   const volumeDown = part('volume-down');
   const volumeUp = part('volume-up');
-  const muteButton = part('mute');
   const review = part('review');
   const contactInput = part('contact');
   const contactError = part('contact-error');
@@ -36,11 +35,10 @@ import { setupVolumeControl } from './volume-control.js';
   const sendLabel = part('send-label') || sendButton; // a separate label keeps the arrow icon next to the text
   const deleteButton = part('delete');
   const undoButton = part('undo');
-  const againButton = part('again');
 
   const required = { bubble, bubbleShape, label, time, status, toast, toastText, toastClose, player, playButton, seek, wave,
-    currentTimeText, durationText, volumeGroup, volumeSlider, volumeDown, volumeUp, muteButton, review, contactInput,
-    contactError, sendButton, deleteButton, undoButton, againButton };
+    currentTimeText, durationText, volumeGroup, volumeSlider, volumeDown, volumeUp, review, contactInput,
+    contactError, sendButton, deleteButton, undoButton };
   const missing = Object.keys(required).filter((name) => !required[name]);
   if (missing.length) {
     console.warn(TAG, 'Missing elements:', missing.join(', '));
@@ -99,7 +97,6 @@ import { setupVolumeControl } from './volume-control.js';
     review.hidden = !reviewing;
     player.hidden = !reviewing;
     time.hidden = next !== 'recording';
-    againButton.hidden = next !== 'sent';
     deleteButton.hidden = !reviewing;
 
     const sending = next === 'sending';
@@ -107,22 +104,21 @@ import { setupVolumeControl } from './volume-control.js';
     deleteButton.disabled = sending;
     contactInput.readOnly = sending;
     sendLabel.textContent = sending ? 'Sending…' : 'Send';
-    bubble.disabled = next === 'sent' || next === 'unsupported';
+    bubble.disabled = next === 'unsupported';
 
     updateLabel();
     equalizer.wake();
     emit('statechange', { state: next, message: message || '' });
   }
 
-  // What the block shows in its main cell: the bubble, the player, or the bubble with "Record another message".
+  // What the block shows in its main cell: the bubble or the player.
   function sideOf(someState) {
-    if (someState === 'review' || someState === 'sending') return 'player';
-    return someState === 'sent' ? 'sent' : 'bubble';
+    return someState === 'review' || someState === 'sending' ? 'player' : 'bubble';
   }
 
   // A new side appears under the pointer that made it appear: the second click of a double-click or double-tap
-  // that stopped a recording would land on Play, Delete or Send; the second click on Delete or on
-  // "Record another message" would start the mic; the second tap on Delete would hit Undo in the new toast.
+  // that stopped a recording would land on Play, Delete or Send; the second click on Delete or Send would start
+  // the mic in the bubble shown again; the second tap on Delete would hit Undo in the new toast.
   // For a moment, pointer presses and clicks anywhere in the block, toast included, do nothing. Keyboard clicks
   // (detail 0) still work, so focus moved to Play can be used at once. voice-recorder.css also turns off
   // pointer events on the player and form while data-voice-guard is set, so a tap cannot focus the contact field.
@@ -154,7 +150,6 @@ import { setupVolumeControl } from './volume-control.js';
       stopping: 'One moment',
       review: 'Hold and tell', // the bubble is hidden while the player is shown
       sending: 'Hold and tell',
-      sent: 'Thank you',
       unsupported: 'No recording here',
     };
     label.textContent = labels[state];
@@ -220,7 +215,6 @@ import { setupVolumeControl } from './volume-control.js';
   }
 
   function focusAfterToast() {
-    if (state === 'sent') return againButton;
     if (state === 'review' || state === 'sending') return playButton;
     return bubble;
   }
@@ -339,7 +333,7 @@ import { setupVolumeControl } from './volume-control.js';
 
     function targetShift(index, levels, now) {
       if (levels) return -RETRACT + (levels[index] || 0) * (RETRACT + OVERSHOOT);
-      if (state === 'sent' || state === 'stopping') return -RETRACT;
+      if (state === 'stopping') return -RETRACT;
       const breathing = (state === 'idle' || state === 'ready') && !reducedMotion.matches;
       return breathing ? -7 + 7 * Math.sin(now / 900 + index * 2.1) : 0;
     }
@@ -743,7 +737,7 @@ import { setupVolumeControl } from './volume-control.js';
   }
 
   setupVolumeControl(audio, {
-    root: player, group: volumeGroup, slider: volumeSlider, down: volumeDown, up: volumeUp, mute: muteButton, status,
+    root: player, group: volumeGroup, slider: volumeSlider, down: volumeDown, up: volumeUp, status,
     levelProperty: '--voice-volume',
   });
 
@@ -843,8 +837,9 @@ import { setupVolumeControl } from './volume-control.js';
       closePlayer();
       URL.revokeObjectURL(recording.url);
       recording = null;
-      setState('sent', 'Message sent. We will reply to ' + contact + '.');
-      againButton.focus({ preventScroll: true });
+      // The bubble is back at once for the next message; the toast confirms this one went out.
+      setState('idle', 'Message sent. We will reply to ' + contact + '.');
+      bubble.focus({ preventScroll: true });
       emit('sent', { emailed: result.emailed });
       return;
     }
@@ -937,10 +932,6 @@ import { setupVolumeControl } from './volume-control.js';
   contactInput.addEventListener('input', () => showContactError(''));
   deleteButton.addEventListener('click', deleteRecording);
   undoButton.addEventListener('click', undoDelete);
-  againButton.addEventListener('click', () => {
-    setState('idle');
-    bubble.focus({ preventScroll: true });
-  });
 
   toast.hidden = true;
   showContactError('');
