@@ -4,7 +4,7 @@
 const TAG = '[video-player]';
 const SEEK_STEP = 5; // seconds per arrow key
 const PAGE_STEP = 10; // seconds per Page Up / Page Down
-const VOLUME_STEP = 0.1;
+const VOLUME_STEP = 0.1; // per –/+ click and per arrow key on the volume slider
 const BAR_STEP_REM = 0.1727; // 2.763px in the 1920 mockup, gap included
 const MIN_BAR_STEP = 3; // px; thinner bars look uneven
 const RAISE_GAP = 4; // px between the current time and the buttons before it moves up a row
@@ -95,6 +95,20 @@ export function waveHeights(count, seed) {
   return heights;
 }
 
+// Volume the user hears, 0..1: 0 while muted. Drives the khaki fill and the slider value.
+export function volumeLevel(volume, muted) {
+  if (muted) return 0;
+  const level = Number(volume);
+  return Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : 0;
+}
+
+// Volume under the pointer: its position across the chip, 0..1, rounded to 1%.
+export function volumeAtPosition(clientX, left, width) {
+  if (!(width > 0)) return 0;
+  const ratio = (clientX - left) / width;
+  return Math.round(Math.min(1, Math.max(0, ratio)) * 100) / 100;
+}
+
 const players = new Set();
 
 function createElement(tag, className, attributes) {
@@ -154,13 +168,21 @@ function setupPlayer(root) {
   const actions = createElement('div', 'video-player__actions');
 
   const volumeGroup = createElement('div', 'video-player__chip video-player__volume', { role: 'group', 'aria-label': 'Volume' });
+  // The slider lies under the whole chip, behind the buttons and the label. It is a sibling of the buttons, not their
+  // parent: a slider's children are presentational, so buttons inside it would be lost to screen readers, and a click
+  // on a button never reaches the slider.
+  const volumeSlider = createElement('span', 'video-player__volume-slider', {
+    role: 'slider', tabindex: '0', 'aria-label': 'Volume',
+    'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '100', 'aria-valuetext': '100%',
+  });
+  volumeSlider.append(createElement('span', 'video-player__volume-fill', { 'aria-hidden': 'true' }));
   const volumeDown = createElement('button', 'video-player__volume-button', { type: 'button', 'aria-label': 'Volume down' });
   volumeDown.textContent = '–';
   const volumeLabel = createElement('span', 'video-player__volume-label', { 'aria-hidden': 'true' });
   volumeLabel.textContent = 'Volume';
   const volumeUp = createElement('button', 'video-player__volume-button', { type: 'button', 'aria-label': 'Volume up' });
   volumeUp.textContent = '+';
-  volumeGroup.append(volumeDown, volumeLabel, volumeUp);
+  volumeGroup.append(volumeSlider, volumeDown, volumeLabel, volumeUp);
 
   const muteButton = createElement('button', 'video-player__chip video-player__mute', { type: 'button', 'aria-pressed': 'false' });
   muteButton.textContent = 'Mute';
@@ -227,8 +249,10 @@ function setupPlayer(root) {
   function disable() {
     root.classList.add('mod--disabled');
     [playButton, volumeDown, volumeUp, muteButton, fullButton].forEach((button) => { button.disabled = true; });
-    track.setAttribute('aria-disabled', 'true');
-    track.setAttribute('tabindex', '-1');
+    [track, volumeSlider].forEach((slider) => {
+      slider.setAttribute('aria-disabled', 'true');
+      slider.setAttribute('tabindex', '-1');
+    });
   }
 
   if (!source) {
@@ -429,26 +453,70 @@ function setupPlayer(root) {
   volumeGroup.hidden = !volumeWorks;
   muteButton.hidden = volumeWorks; // iOS: volume is read-only, only mute works
 
+  // Runs on every volumechange, whatever changed the volume: buttons, slider, keyboard, fullscreen, the browser.
   function syncVolume() {
-    const level = Math.round(video.volume * 10) / 10;
+    const level = volumeLevel(video.volume, video.muted); // iOS: always 1, so 100% unmuted and 0% muted
+    const percent = Math.round(level * 100);
+    volumeGroup.style.setProperty('--video-player-volume', level.toFixed(3));
+    volumeSlider.setAttribute('aria-valuenow', String(percent));
+    volumeSlider.setAttribute('aria-valuetext', percent + '%');
     // aria-disabled (not disabled) at a limit: focus stays on the button, so a held Enter/Space cannot
     // jump to the other button and reverse the direction; stepVolume ignores activations at the limit.
     volumeDown.setAttribute('aria-disabled', String(level <= 0));
     volumeUp.setAttribute('aria-disabled', String(level >= 1));
     muteButton.setAttribute('aria-pressed', String(video.muted));
-    root.classList.toggle('mod--muted', video.muted || level <= 0);
+    root.classList.toggle('mod--muted', level <= 0);
+  }
+
+  // Any volume the user picks is meant to be heard, so it also lifts a mute (otherwise the fill would stay at 0).
+  function setVolume(value) {
+    video.volume = Math.min(1, Math.max(0, value));
+    if (video.muted && video.volume > 0) video.muted = false;
   }
 
   function stepVolume(direction) {
     const button = direction < 0 ? volumeDown : volumeUp;
     if (button.getAttribute('aria-disabled') === 'true') return;
-    const next = Math.round((video.volume + direction * VOLUME_STEP) * 10) / 10;
-    video.volume = Math.min(1, Math.max(0, next));
+    const current = volumeLevel(video.volume, video.muted);
+    setVolume(Math.round((current + direction * VOLUME_STEP) * 10) / 10);
     status.textContent = 'Volume ' + Math.round(video.volume * 100) + '%';
   }
 
   volumeDown.addEventListener('click', () => stepVolume(-1));
   volumeUp.addEventListener('click', () => stepVolume(1));
+
+  // Click or drag anywhere on the chip outside the buttons. The slider covers the whole chip, so the position is
+  // measured on the chip. touch-action: none in the CSS keeps a horizontal drag from scrolling the page.
+  const volumeAt = (event) => {
+    const rect = volumeGroup.getBoundingClientRect();
+    return volumeAtPosition(event.clientX, rect.left, rect.width);
+  };
+  let volumePointer = null;
+  volumeSlider.addEventListener('pointerdown', (event) => {
+    if (event.button > 0) return;
+    volumePointer = event.pointerId;
+    try { volumeSlider.setPointerCapture(event.pointerId); } catch { /* the pointer is already gone */ }
+    setVolume(volumeAt(event));
+    event.preventDefault(); // stops text selection; focus is moved by hand below
+    volumeSlider.focus({ preventScroll: true });
+  });
+  volumeSlider.addEventListener('pointermove', (event) => {
+    if (event.pointerId === volumePointer) setVolume(volumeAt(event));
+  });
+  const endVolumeDrag = (event) => { if (event.pointerId === volumePointer) volumePointer = null; };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => volumeSlider.addEventListener(type, endVolumeDrag));
+
+  volumeSlider.addEventListener('keydown', (event) => {
+    const current = volumeLevel(video.volume, video.muted);
+    const moves = {
+      ArrowRight: current + VOLUME_STEP, ArrowUp: current + VOLUME_STEP,
+      ArrowLeft: current - VOLUME_STEP, ArrowDown: current - VOLUME_STEP,
+      Home: 0, End: 1,
+    };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    setVolume(Math.round(moves[event.key] * 10) / 10); // screen readers read the new aria-valuetext themselves
+  });
   muteButton.addEventListener('click', () => { video.muted = !video.muted; });
   video.addEventListener('volumechange', syncVolume);
   syncVolume();

@@ -7,7 +7,8 @@
    so the Designer shows a sized placeholder before the script runs. The width of the player comes from the section
    layout and a combo class on the player root (e.g. video-player mod--magazine). This file styles what the script creates; the state
    classes the script toggles are mod--ready, mod--disabled, mod--playing, mod--started, mod--seeking, mod--muted,
-   mod--error, mod--fullscreen (root), mod--raised (current time) and mod--played (played waveform layer). */
+   mod--error, mod--fullscreen (root), mod--raised (current time) and mod--played (played waveform layer).
+   The script also sets --video-player-volume (0..1, 0 while muted) on .video-player__volume. */
 
 /* Module settings read by the rules below (all for elements the script creates). Kept here, not in the Designer,
    so every copy of the player gets the same defaults and the tablet block can raise them with max(..., px). */
@@ -16,6 +17,7 @@
   --video-player-fit: cover; /* how the video and poster fill it: cover crops, contain letterboxes */
   --video-player-chip: var(--glight-rey, #d9d9d9);
   --video-player-hover: var(--green, #a5aa93);
+  --video-player-volume-fill: var(--green, #a5aa93); /* volume level on the "– Volume +" chip (Figma 7546:1663) */
   --video-player-bar-bg: var(--black, #000);
   --video-player-bar-idle: #474747; /* waveform not played yet */
   --video-player-bar-played: var(--glight-rey, #d9d9d9);
@@ -127,16 +129,46 @@
 }
 
 .video-player__volume {
+  position: relative;
+  isolation: isolate; /* keeps the z-index below inside the chip */
   padding: 0;
 }
 
+/* The volume slider: an empty layer under the whole chip, with the level as a khaki fill from the left.
+   The buttons and the label lie on top of it (z-index 1) and are transparent, so the fill shows through them. */
+.video-player__volume-slider {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  cursor: pointer;
+  touch-action: none; /* a drag on the chip changes the volume instead of scrolling the page */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.video-player__volume-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--video-player-volume, 1) * 100%);
+  background: var(--video-player-volume-fill);
+  pointer-events: none;
+}
+
 .video-player__volume-button {
+  position: relative;
+  z-index: 1;
   height: 100%;
   padding: 0 0.5rem;
 }
 
+/* Clicks on the word go through to the slider under it. */
 .video-player__volume-label {
+  position: relative;
+  z-index: 1;
   padding: 0 0.125rem;
+  pointer-events: none;
 }
 
 .video-player__full {
@@ -153,7 +185,6 @@
 }
 
 @media (hover: hover) {
-  .video-player__volume-button:not(:disabled):not([aria-disabled="true"]):hover,
   .video-player__mute:hover,
   .video-player__full:hover {
     background: var(--video-player-hover);
@@ -266,6 +297,11 @@
   outline-offset: 0.125rem;
 }
 
+.video-player__volume-slider:focus-visible {
+  outline: 0.125rem solid var(--black, #000);
+  outline-offset: 0.125rem;
+}
+
 .video-player__track:focus-visible {
   outline: 0.125rem solid var(--white, #fff);
   outline-offset: -0.25rem;
@@ -273,7 +309,8 @@
 
 /* ---------- States ---------- */
 .video-player.mod--disabled .video-player__screen,
-.video-player.mod--disabled .video-player__track {
+.video-player.mod--disabled .video-player__track,
+.video-player.mod--disabled .video-player__volume-slider {
   cursor: default;
 }
 

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeVideoUrl, formatTime, waveHeights, isTestHost, TEST_VIDEO_URL } from '../video-player.js';
+import {
+  normalizeVideoUrl, formatTime, waveHeights, isTestHost, TEST_VIDEO_URL, volumeLevel, volumeAtPosition,
+} from '../video-player.js';
 
 test('normalizeVideoUrl: direct https links stay as they are', () => {
   assert.equal(normalizeVideoUrl('https://cdn.example.com/video/clip.mp4'), 'https://cdn.example.com/video/clip.mp4');
@@ -93,4 +95,26 @@ test('isTestHost: production and look-alike hosts are not test hosts', () => {
 
 test('TEST_VIDEO_URL is a direct https link the player accepts', () => {
   assert.equal(normalizeVideoUrl(TEST_VIDEO_URL), TEST_VIDEO_URL);
+});
+
+test('volumeLevel: the volume heard, 0 while muted (iOS: 1 or 0)', () => {
+  assert.equal(volumeLevel(0.5, false), 0.5);
+  assert.equal(volumeLevel(1, false), 1);
+  assert.equal(volumeLevel(0, false), 0);
+  assert.equal(volumeLevel(0.7, true), 0);
+  assert.equal(volumeLevel(1, true), 0);
+  assert.equal(volumeLevel(1.5, false), 1);
+  assert.equal(volumeLevel(-0.2, false), 0);
+  assert.equal(volumeLevel(NaN, false), 0);
+  assert.equal(volumeLevel(undefined, false), 0);
+});
+
+test('volumeAtPosition: position across the chip, clamped, rounded to 1%', () => {
+  assert.equal(volumeAtPosition(100, 100, 200), 0);
+  assert.equal(volumeAtPosition(300, 100, 200), 1);
+  assert.equal(volumeAtPosition(166, 100, 200), 0.33);
+  assert.equal(volumeAtPosition(50, 100, 200), 0);
+  assert.equal(volumeAtPosition(900, 100, 200), 1);
+  assert.equal(volumeAtPosition(150, 100, 0), 0);
+  assert.equal(volumeAtPosition(150, 100, NaN), 0);
 });
