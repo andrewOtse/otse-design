@@ -7,7 +7,8 @@
    so the Designer shows a sized placeholder before the script runs. The width of the player comes from the section
    layout and a combo class on the player root (e.g. video-player mod--magazine). This file styles what the script creates; the state
    classes the script toggles are mod--ready, mod--disabled, mod--playing, mod--started, mod--seeking, mod--muted,
-   mod--error, mod--fullscreen (root), mod--raised (current time) and mod--played (played waveform layer).
+   mod--error, mod--fullscreen (root), mod--raised (current time), mod--played (played waveform layer) and
+   mod--pointer (volume slider, focused by a click or tap rather than the keyboard).
    The script also sets --video-player-volume (0..1, 0 while muted) on .video-player__volume. */
 
 /* Module settings read by the rules below (all for elements the script creates). Kept here, not in the Designer,
@@ -195,9 +196,12 @@
   background: var(--video-player-hover);
 }
 
+/* Only the glyph fades, not the whole button: opacity would also fade the focus ring, and at a volume limit the
+   focused "+" or "–" is aria-disabled. The ring has its own colours, so a translucent text colour leaves it intact. */
 .video-player__volume-button:disabled,
 .video-player__volume-button[aria-disabled="true"] {
-  opacity: 0.35;
+  color: rgba(0, 0, 0, 0.35);
+  color: color-mix(in srgb, currentColor 35%, transparent);
 }
 
 /* ---------- Control bar ---------- */
@@ -307,7 +311,7 @@
   outline: none;
 }
 
-.video-player__volume-slider:focus-visible::after {
+.video-player__volume-slider:focus-visible:not(.mod--pointer)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -387,8 +391,11 @@
     justify-content: center;
   }
 
-  /* The chips stay 28px high; the hit area reaches up over the video to 44px. */
-  .video-player__overlay button::after {
+  /* The chips stay 28px high; the hit area reaches up over the video to 44px. The volume slider gets the same strip:
+     it lies under the buttons (z-index 0 vs 1), so the buttons keep their own areas and the slider takes only the
+     part between them, about the width of the word "Volume" (it cannot widen without covering the buttons). */
+  .video-player__overlay button::after,
+  .video-player__volume-slider::before {
     content: "";
     position: absolute;
     inset: -16px 0 0;

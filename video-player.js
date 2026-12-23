@@ -510,8 +510,12 @@ function setupPlayer(root) {
     try { volumeSlider.setPointerCapture(event.pointerId); } catch { /* the pointer is already gone */ }
     setVolume(volumeAt(event));
     event.preventDefault(); // stops text selection; focus is moved by hand below
-    volumeSlider.focus({ preventScroll: true });
+    // A programmatic focus() matches :focus-visible, so a click would show the keyboard ring. focusVisible: false
+    // stops that where it is supported; mod--pointer hides the ring in the other browsers until a key is pressed.
+    volumeSlider.classList.add('mod--pointer');
+    volumeSlider.focus({ preventScroll: true, focusVisible: false });
   });
+  volumeSlider.addEventListener('blur', () => volumeSlider.classList.remove('mod--pointer'));
   volumeSlider.addEventListener('pointermove', (event) => {
     if (event.pointerId === volumePointer) setVolume(volumeAt(event));
   });
@@ -519,6 +523,7 @@ function setupPlayer(root) {
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => volumeSlider.addEventListener(type, endVolumeDrag));
 
   volumeSlider.addEventListener('keydown', (event) => {
+    volumeSlider.classList.remove('mod--pointer'); // keyboard use: show the focus ring again
     const current = volumeLevel(video.volume, video.muted);
     const moves = {
       ArrowRight: steppedVolume(current, VOLUME_STEP), ArrowUp: steppedVolume(current, VOLUME_STEP),
